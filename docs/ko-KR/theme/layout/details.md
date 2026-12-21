@@ -121,3 +121,9 @@ tab: 세부 사항
 ## 첫 페인트
 
 브라우저에서 m3e 컴포넌트가 등록될 때까지 아직 업그레이드되지 않은 모든 컴포넌트(`:not(:defined)`)는 숨겨지고, 페이지에는 배경색만 보입니다. 등록이 끝나면 `html`에 `data-akari-ready`가 붙고, 페이지가 한 프레임 만에 최종 레이아웃으로 나타납니다. 스크립트가 비활성화되었거나 로드에 실패하면 3초 후 콘텐츠가 일반 HTML로 표시됩니다. 코드 블록의 복사 버튼은 VitePress가 삽입하는 `button.copy`이며, 테마는 스타일만 다시 입힙니다.
+
+## 앵커 스크롤
+
+- 같은 페이지 해시 링크(본문 내 링크, 제목 `.header-anchor`, `DocHint` 내부 링크, M3E 컴포넌트 링크)는 `smoothScrollAnchors`가 `router.onBeforeRouteChange`에서 가로챕니다. 해시가 바뀌면 기록을 갱신하고 `hashchange` 이벤트를 발생시킨 뒤, `scroll-padding-top`을 고려해 `scrollIntoView({ behavior: "smooth", block: "start" })`로 부드럽게 스크롤하고 `preventScroll: true`로 키보드 포커스를 이동합니다.
+- 다른 페이지 링크, 브라우저 뒤로/앞으로 스크롤 복원, 쿼리 변경, 빈 해시, 텍스트 프래그먼트(`#:~:text=`)는 VitePress와 브라우저에 맡기므로 페이지 이동 시에는 즉시 맨 위에서 열립니다.
+- `prefers-reduced-motion: reduce`가 켜져 있거나 `html[data-akari-gpu-tier="bad"]`인 경우 `"auto"`(즉시 이동)로 대체됩니다.

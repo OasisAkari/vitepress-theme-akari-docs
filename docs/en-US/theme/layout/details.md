@@ -121,3 +121,9 @@ Both buttons are 56px M3 FABs: `large` corners, `secondary-container` colors and
 ## First paint
 
 Until the m3e components have registered in the browser, every component not yet upgraded (`:not(:defined)`) stays hidden, and the page shows only its background color. Once registration finishes, `html` gets `data-akari-ready` and the page appears in its final layout in a single frame. If scripts are disabled or fail to load, the content shows as plain HTML after 3 seconds. The copy button on code blocks is the `button.copy` that VitePress injects; the theme only restyles it.
+
+## Anchor scrolling
+
+- Same-page hash links (in-article links, heading `.header-anchor` links, links inside `DocHint`, and M3E component links) are intercepted in `router.onBeforeRouteChange` by `smoothScrollAnchors`. When the hash changes, history is updated and a `hashchange` event is dispatched, then the target scrolls smoothly via `scrollIntoView({ behavior: "smooth", block: "start" })` while honoring `scroll-padding-top` and moving keyboard focus with `preventScroll: true`.
+- Cross-page links, browser back/forward scroll restoration, query changes, empty hashes, and text fragments (`#:~:text=`) are left to VitePress and the browser, so switching pages still lands immediately at the top.
+- When `prefers-reduced-motion: reduce` is enabled or `html[data-akari-gpu-tier="bad"]` is active, scrolling falls back to `"auto"` (instant).

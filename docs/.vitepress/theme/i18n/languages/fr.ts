@@ -120,5 +120,11 @@ export default {
     dockDemoCaption: "cadre d’atterrissage",
     dockDemoHint: "Ouvrez cette page directement : le champ se pose dans le cadre sans animation. Depuis une autre page, il s’envole de la barre supérieure. Modifiez un contrôle pour voir le champ changer de forme et d’alignement sur place. Avec « Remplir le cadre », le tag occupe tout le cadre extérieur et suit la taille que lui donne la mise en page. Masquez le tag pour le voir revenir dans la barre et s’effacer ; affichez-le à nouveau pour le faire revenir.",
     loadingLabel: "Chargement de la page",
+    docHintDetail: "Détail",
+    docHintTip: "Astuce",
+    docHintRule: "Règle",
+    docHintLimit: "Limite",
+    docHintOpenLabel: "Voir la note : {label}",
+    docHintClose: "Fermer",
   },
 } satisfies AkariBuiltInLanguage;

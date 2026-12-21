@@ -135,5 +135,11 @@ export default {
     dockDemoCaption: "着地点",
     dockDemoHint: "このページを直接開くと、検索フィールドはアニメーションなしでボックスに収まります。他のページから移動すると、アプリバーから飛び込みます。上のコントロールを変えると、その場で形と整列が変わります。「ボックスを埋める」をオンにすると、タグが外側のボックス全体を占め、周囲のレイアウトに合わせてサイズが変わります。タグを隠すとアプリバーへ飛び戻ってフェードアウトし、再表示するとまた飛び込みます。",
     loadingLabel: "ページを読み込み中",
+    docHintDetail: "詳細",
+    docHintTip: "ヒント",
+    docHintRule: "ルール",
+    docHintLimit: "制限",
+    docHintOpenLabel: "説明を表示：{label}",
+    docHintClose: "閉じる",
   },
 } satisfies AkariBuiltInLanguage;

@@ -121,3 +121,9 @@ tab: 詳細
 ## 最初の描画
 
 ブラウザーで m3e コンポーネントの登録が終わるまで、まだアップグレードされていないコンポーネント (`:not(:defined)`) はすべて非表示になり、ページには背景色だけが表示されます。登録が終わると `html` に `data-akari-ready` が付き、ページは 1 フレームで最終的なレイアウトのまま現れます。スクリプトが無効だったり読み込みに失敗したりした場合、3 秒後にコンテンツがプレーンな HTML として表示されます。コードブロックのコピーボタンは VitePress が挿入する `button.copy` で、テーマはそのスタイルを変えているだけです。
+
+## アンカースクロール
+
+- 同一ページ内のハッシュリンク（本文内リンク、見出しの `.header-anchor`、`DocHint` 内リンク、M3E コンポーネントリンク）は `smoothScrollAnchors` が `router.onBeforeRouteChange` で捕捉します。ハッシュが変わるときは履歴を更新して `hashchange` を発火させ、`scroll-padding-top` に従って `scrollIntoView({ behavior: "smooth", block: "start" })` で滑らかにスクロールし、`preventScroll: true` でフォーカスを移します。
+- ページ間リンク、ブラウザーの戻る／進むのスクロール復元、クエリ変更、空のハッシュ、テキストフラグメント（`#:~:text=`）は VitePress とブラウザーに任せるため、ページ遷移時はそのまま先頭に移動します。
+- `prefers-reduced-motion: reduce` が有効、または `html[data-akari-gpu-tier="bad"]` のときは `"auto"`（即時スクロール）にフォールバックします。

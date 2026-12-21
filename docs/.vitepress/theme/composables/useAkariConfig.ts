@@ -45,6 +45,12 @@ export function provideAkariConfig(): ComputedRef<ResolvedAkariThemeConfig> {
   return config;
 }
 
+export function useOptionalAkariConfig():
+  | ComputedRef<ResolvedAkariThemeConfig>
+  | undefined {
+  return inject(akariConfigKey, undefined);
+}
+
 export function useAkariConfig(): ComputedRef<ResolvedAkariThemeConfig> {
   const config = inject(akariConfigKey);
 

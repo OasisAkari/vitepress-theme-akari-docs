@@ -132,6 +132,17 @@ tab: API
 
 `searchResultCountOne`은 복수 범주가 `one`인 개수에 쓰이고(영어의 “1 result”), 그 밖의 개수에는 `searchResultCount`가 쓰입니다. 범주는 `Intl.PluralRules`가 언어에 따라 정합니다. `{keys}`는 표시될 때 키캡으로 렌더링됩니다.
 
+### 인라인 힌트
+
+| 키 | 한국어 기본값 |
+| --- | --- |
+| `docHintDetail` | 세부 정보 |
+| `docHintTip` | 팁 |
+| `docHintRule` | 규칙 |
+| `docHintLimit` | 제한 |
+| `docHintOpenLabel` | 설명 보기: {label} |
+| `docHintClose` | 닫기 |
+
 ## useAkariI18n
 
 ```ts

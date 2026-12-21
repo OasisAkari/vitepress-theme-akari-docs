@@ -132,6 +132,17 @@ Les six packs de langue intégrés, chinois simplifié (`zh`), anglais (`en`), j
 
 `searchResultCountOne` sert aux nombres dont la catégorie de pluriel est `one` (« 1 résultat » en français) ; les autres nombres utilisent `searchResultCount`. `Intl.PluralRules` détermine la catégorie selon la langue. `{keys}` est rendu sous forme de touches de clavier à l'affichage.
 
+### Notes en ligne
+
+| Clé | Valeur par défaut en français |
+| --- | --- |
+| `docHintDetail` | Détail |
+| `docHintTip` | Astuce |
+| `docHintRule` | Règle |
+| `docHintLimit` | Limite |
+| `docHintOpenLabel` | Voir la note : {label} |
+| `docHintClose` | Fermer |
+
 ## useAkariI18n
 
 ```ts

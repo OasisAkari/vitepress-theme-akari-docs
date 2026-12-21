@@ -111,5 +111,11 @@ export default {
     dockDemoCaption: "landing box",
     dockDemoHint: "Open this page directly and the field snaps into the box. Navigate here from another page and it flies in. Change a control to see the field re-shape and re-align in place. With fill on, the tag takes the whole outer box, so its size can follow any layout you give it. Hide the tag to watch it fly home and fade out; show it again to fly back in.",
     loadingLabel: "Loading page",
+    docHintDetail: "Detail",
+    docHintTip: "Tip",
+    docHintRule: "Rule",
+    docHintLimit: "Limit",
+    docHintOpenLabel: "View note: {label}",
+    docHintClose: "Close",
   },
 } satisfies AkariBuiltInLanguage;

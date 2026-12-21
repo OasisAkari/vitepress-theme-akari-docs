@@ -132,6 +132,17 @@ tab: API
 
 يُستخدم `searchResultCountOne` للأعداد التي تكون فئة الجمع الخاصة بها `one` («1 نتيجة» بالعربية)؛ وتستخدم الأعداد الأخرى `searchResultCount`. يحدّد `Intl.PluralRules` الفئة بحسب اللغة. ويُعرض `{keys}` على شكل مفاتيح لوحة مفاتيح عند ظهوره.
 
+### التلميحات المضمّنة
+
+| المفتاح | القيمة الافتراضية بالعربية |
+| --- | --- |
+| `docHintDetail` | تفصيل |
+| `docHintTip` | تلميح |
+| `docHintRule` | قاعدة |
+| `docHintLimit` | حد |
+| `docHintOpenLabel` | عرض الملاحظة: {label} |
+| `docHintClose` | إغلاق |
+
 ## useAkariI18n
 
 ```ts
