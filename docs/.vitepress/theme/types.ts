@@ -400,6 +400,12 @@ export interface AkariMessages {
   searchBackendMissing: string;
   /** The loading bar's name for assistive technology. */
   loadingLabel: string;
+  docHintDetail: string;
+  docHintTip: string;
+  docHintRule: string;
+  docHintLimit: string;
+  docHintOpenLabel: string;
+  docHintClose: string;
   /** SearchDock demo controls and labels. */
   dockDemoVariant: string;
   dockDemoAlign: string;

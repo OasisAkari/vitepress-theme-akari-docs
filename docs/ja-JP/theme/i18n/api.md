@@ -132,6 +132,17 @@ tab: API
 
 `searchResultCountOne` は複数形のカテゴリが `one` になる数（英語の「1 result」）に使われ、それ以外の数には `searchResultCount` が使われます。カテゴリは `Intl.PluralRules` が言語に応じて判定します。`{keys}` は表示時にキーキャップとして描画されます。
 
+### インラインヒント
+
+| キー | 日本語の既定値 |
+| --- | --- |
+| `docHintDetail` | 詳細 |
+| `docHintTip` | ヒント |
+| `docHintRule` | ルール |
+| `docHintLimit` | 制限 |
+| `docHintOpenLabel` | 説明を表示：{label} |
+| `docHintClose` | 閉じる |
+
 ## useAkariI18n
 
 ```ts

@@ -121,3 +121,9 @@ Les deux boutons sont des FAB M3 de 56px : coins `large`, couleurs `secondary-c
 ## Premier rendu
 
 Tant que les composants m3e ne sont pas enregistrés dans le navigateur, tout composant pas encore mis à niveau (`:not(:defined)`) reste masqué, et la page n'affiche que sa couleur de fond. Une fois l'enregistrement terminé, `html` reçoit `data-akari-ready` et la page apparaît dans sa mise en page finale en une seule image. Si les scripts sont désactivés ou ne se chargent pas, le contenu s'affiche en HTML simple au bout de 3 secondes. Le bouton de copie des blocs de code est le `button.copy` qu'injecte VitePress ; le thème ne fait que modifier son style.
+
+## Défilement vers les ancres
+
+- Les liens d'ancre sur la même page (liens dans le corps de l'article, `.header-anchor` des titres, liens dans `DocHint` et liens de composants M3E) sont interceptés dans `router.onBeforeRouteChange` par `smoothScrollAnchors`. Lorsque l'ancre change, l'historique est mis à jour et un événement `hashchange` est déclenché, puis la cible défile en douceur via `scrollIntoView({ behavior: "smooth", block: "start" })` en respectant `scroll-padding-top` et en déplaçant le focus clavier avec `preventScroll: true`.
+- Les liens vers d'autres pages, la restauration du défilement précédent/suivant du navigateur, les changements de paramètres de requête, les ancres vides et les fragments de texte (`#:~:text=`) restent gérés par VitePress et le navigateur, afin que les changements de page reviennent immédiatement en haut.
+- Lorsque `prefers-reduced-motion: reduce` est actif ou que `html[data-akari-gpu-tier="bad"]` est défini, le défilement repasse en mode `"auto"` (instantané).

@@ -4,9 +4,10 @@ import DefaultTheme from "vitepress/theme-without-fonts";
 import { provideAkariSiteData } from "./composables/useLocales";
 import { getAkariGpuTier } from "./gpu-tier";
 import SearchDock from "./search/components/SearchDock.vue";
+import DocHint from "./components/content/DocHint.vue";
 import ImagePreview from "./components/content/ImagePreview.vue";
 import Layout from "./layouts/AkariLayout.vue";
-import { routeComponentLinks } from "./links";
+import { routeComponentLinks, smoothScrollAnchors } from "./links";
 import "./styles/index.css";
 
 if (!import.meta.env.SSR) {
@@ -21,6 +22,7 @@ export default {
   Layout,
   enhanceApp({ app, router, siteData }) {
     provideAkariSiteData(app, siteData);
+    app.component("DocHint", DocHint);
     app.component("SearchDock", SearchDock);
     app.component("AkariImagePreview", ImagePreview);
     app.component("AkariSearchDock", SearchDock);
@@ -29,10 +31,12 @@ export default {
       // choose the GPU topbar transition over the cheaper surface mask.
       void getAkariGpuTier();
       routeComponentLinks(router);
+      smoothScrollAnchors(router);
     }
   },
 } satisfies Theme;
 
+export { DocHint };
 export * from "./types";
 export { defineAkariConfig, defineAkariThemeConfig } from "./config";
 export { defineAkariLanguage } from "./define";

@@ -134,3 +134,9 @@ tab: 技术细节
 m3e 组件在浏览器中注册完成之前，所有尚未升级的组件（`:not(:defined)`）保持隐藏，页面只显示背景色。注册完成后 `html` 获得 `data-akari-ready`，页面在同一帧以最终布局出现。
 
 脚本被禁用或加载失败时，3 秒后正文以纯 HTML 显示。代码块的复制按钮沿用 VitePress 注入的 `button.copy`，主题只改样式。
+
+## 锚点滚动
+
+- 同页锚点链接（正文内锚点、标题 `.header-anchor`、`DocHint` 内链接与 M3E 组件链接）由 `smoothScrollAnchors` 在 `router.onBeforeRouteChange` 中拦截。哈希变化时更新历史记录并派发 `hashchange`，随后调用 `scrollIntoView({ behavior: "smooth", block: "start" })` 平滑滚动（遵循 `scroll-padding-top`），并以 `preventScroll: true` 移动键盘焦点。
+- 跨页链接、浏览器前进/后退滚动恢复、查询参数变化、空哈希与文本片段（`#:~:text=`）交由 VitePress 与浏览器处理，切换页面仍直接回到顶部。
+- 开启“减少动态效果”（`prefers-reduced-motion: reduce`）或处于 `html[data-akari-gpu-tier="bad"]` 时，滚动回退为 `"auto"`（立即跳转）。

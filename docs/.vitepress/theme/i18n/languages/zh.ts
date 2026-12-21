@@ -123,5 +123,11 @@ export default {
     dockDemoCaption: "落点框",
     dockDemoHint: "直接打开本页时，搜索框会直接落进框里，没有飞入动画。从其它页面进入时，它会从顶栏飞进来。改变上面的控件，可以看到搜索框在原地改变形状和对齐方式。打开「占满外层」后，标签会占满外层盒子，尺寸随外围布局变化。隐藏标签可以看到它飞回顶栏并淡出；再次显示会重新飞入。",
     loadingLabel: "正在加载页面",
+    docHintDetail: "细节",
+    docHintTip: "提示",
+    docHintRule: "规则",
+    docHintLimit: "限制",
+    docHintOpenLabel: "查看说明：{label}",
+    docHintClose: "关闭",
   },
 } satisfies AkariBuiltInLanguage;

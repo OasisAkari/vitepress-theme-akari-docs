@@ -132,6 +132,17 @@ The six built-in language packs, Simplified Chinese (`zh`), English (`en`), Japa
 
 `searchResultCountOne` is used for counts whose plural category is `one` ("1 result" in English); other counts use `searchResultCount`. `Intl.PluralRules` decides the category for the language. `{keys}` is rendered as keycaps when shown.
 
+### Inline hints
+
+| Key | English default |
+| --- | --- |
+| `docHintDetail` | Detail |
+| `docHintTip` | Tip |
+| `docHintRule` | Rule |
+| `docHintLimit` | Limit |
+| `docHintOpenLabel` | View note: {label} |
+| `docHintClose` | Close |
+
 ## useAkariI18n
 
 ```ts

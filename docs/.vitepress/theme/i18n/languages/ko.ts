@@ -132,5 +132,11 @@ export default {
     dockDemoCaption: "착지 상자",
     dockDemoHint: "이 페이지를 바로 열면 검색 필드가 애니메이션 없이 상자 안에 들어갑니다. 다른 페이지에서 이동하면 앱 바에서 날아 들어옵니다. 위 컨트롤을 바꾸면 제자리에서 모양과 정렬이 바뀝니다. 상자 채우기를 켜면 태그가 바깥 상자 전체를 차지해 주변 레이아웃에 맞춰 크기가 변합니다. 태그를 숨기면 앱 바로 날아가며 사라지고, 다시 표시하면 다시 날아 들어옵니다.",
     loadingLabel: "페이지 로드 중",
+    docHintDetail: "세부 정보",
+    docHintTip: "팁",
+    docHintRule: "규칙",
+    docHintLimit: "제한",
+    docHintOpenLabel: "설명 보기: {label}",
+    docHintClose: "닫기",
   },
 } satisfies AkariBuiltInLanguage;

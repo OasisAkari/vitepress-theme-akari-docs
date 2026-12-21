@@ -134,6 +134,17 @@ tab: 接口
 
 `searchResultCountOne` 用于复数类别为 `one` 的数量（英文的“1 result”），其他数量用 `searchResultCount`。类别由 `Intl.PluralRules` 按语言判断。`{keys}` 在显示时渲染为键帽。
 
+### 提示角标
+
+| 键 | 简体中文默认值 |
+| --- | --- |
+| `docHintDetail` | 细节 |
+| `docHintTip` | 提示 |
+| `docHintRule` | 规则 |
+| `docHintLimit` | 限制 |
+| `docHintOpenLabel` | 查看说明：{label} |
+| `docHintClose` | 关闭 |
+
 ## useAkariI18n
 
 ```ts
