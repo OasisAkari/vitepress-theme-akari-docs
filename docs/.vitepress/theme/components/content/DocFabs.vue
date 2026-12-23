@@ -5,7 +5,7 @@ import { onContentUpdated, useData, useRoute } from "vitepress";
 import { useAkariI18n } from "../../composables/useI18n";
 import { useAkariConfig } from "../../composables/useAkariConfig";
 import { AKARI_CONTENT_ID } from "../../constants";
-import { prefersReducedMotion } from "../../search/animation";
+import { cubicBezier, prefersReducedMotion } from "akari-ui-components/motion";
 import {
   findActiveHeading,
   onScrollSettled,
@@ -13,7 +13,6 @@ import {
   resolveTocDepth,
   type TocHeading,
 } from "../../toc";
-import { cubicBezier } from "../../tween";
 
 const TOC_ID = "akari-toc-sheet";
 // The window size at which the table of contents leaves its column.

@@ -31,15 +31,10 @@ vi.mock("../docs/.vitepress/theme/layouts/AkariLayout.vue", () => ({
   }),
 }));
 
-vi.mock("../docs/.vitepress/theme/search/components/SearchDock.vue", () => ({
-  default: defineComponent({
-    name: "MockSearchDock",
-    render: () => h("div"),
-  }),
-}));
-
 vi.mock("../docs/.vitepress/theme/styles/index.css", () => ({}));
 vi.mock("akari-ui-components/primitives/style.css", () => ({}));
+vi.mock("akari-ui-components/motion/style.css", () => ({}));
+vi.mock("akari-ui-components/search/style.css", () => ({}));
 
 import {
   useHeroBackdrops,
@@ -131,6 +126,56 @@ describe("akari-ui bridge", () => {
         rotateRight: "Right",
         resetView: "Reset",
         close: "Close",
+      },
+    });
+  });
+
+  it("maps all 20 search* theme messages into result.search", () => {
+    const mapped = mapThemeMessagesToUiMessages({
+      searchPlaceholder: "Search docs",
+      searchLabel: "Search label",
+      searchShortcutLabel: "{label} ({shortcut})",
+      searchClose: "Close",
+      searchIntroTitle: "Intro title",
+      searchIntroText: "Intro text",
+      searchIntroShortcut: "Press {keys}",
+      searchLoading: "Loading...",
+      searchErrorTitle: "Error title",
+      searchRetry: "Retry",
+      searchEmptyTitle: "No results",
+      searchEmptyText: "Try again",
+      searchResultCountOne: "{count} result",
+      searchResultCount: "{count} results",
+      searchResultsLabel: "Results",
+      searchResultPage: "Page",
+      searchHintSelect: "Select",
+      searchHintOpen: "Open",
+      searchHintClose: "Close hint",
+      searchFailed: "Search failed",
+    });
+
+    expect(mapped).toEqual({
+      search: {
+        placeholder: "Search docs",
+        label: "Search label",
+        shortcutLabel: "{label} ({shortcut})",
+        close: "Close",
+        introTitle: "Intro title",
+        introText: "Intro text",
+        introShortcut: "Press {keys}",
+        loading: "Loading...",
+        errorTitle: "Error title",
+        retry: "Retry",
+        emptyTitle: "No results",
+        emptyText: "Try again",
+        resultCountOne: "{count} result",
+        resultCount: "{count} results",
+        resultsLabel: "Results",
+        resultPage: "Page",
+        hintSelect: "Select",
+        hintOpen: "Open",
+        hintClose: "Close hint",
+        failed: "Search failed",
       },
     });
   });

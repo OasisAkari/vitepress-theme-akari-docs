@@ -3,8 +3,11 @@ import type {
   AkariMessagesOverride,
   AkariVariantMap,
 } from "akari-ui-components/core";
+import "akari-ui-components/motion/style.css";
 import { DocHint, ImagePreview } from "akari-ui-components/primitives";
 import "akari-ui-components/primitives/style.css";
+import { SearchDock } from "akari-ui-components/search";
+import "akari-ui-components/search/style.css";
 import { inBrowser, type Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme-without-fonts";
 import type { Component } from "vue";
@@ -26,7 +29,6 @@ import {
   isAkariStylePreset,
   resolveAkariStyleVariants,
 } from "./presets";
-import SearchDock from "./search/components/SearchDock.vue";
 import "./styles/index.css";
 import type { AkariStylePresetName } from "./types";
 
@@ -83,7 +85,7 @@ export function createAkariTheme(options: AkariThemeOptions = {}): Theme {
 
 export default createAkariTheme();
 
-export { DocHint, ImagePreview as AkariImagePreview };
+export { DocHint, ImagePreview as AkariImagePreview, SearchDock };
 export * from "./types";
 export { defineAkariConfig, defineAkariThemeConfig } from "./config";
 export { defineAkariLanguage } from "./define";

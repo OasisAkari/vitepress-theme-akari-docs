@@ -77,9 +77,32 @@ export function mapThemeMessagesToUiMessages(
   assignIfPresent(imagePreview, "resetView", messages.imagePreviewResetView);
   assignIfPresent(imagePreview, "close", messages.imagePreviewClose);
 
+  const search: Record<string, string> = {};
+  assignIfPresent(search, "placeholder", messages.searchPlaceholder);
+  assignIfPresent(search, "label", messages.searchLabel);
+  assignIfPresent(search, "shortcutLabel", messages.searchShortcutLabel);
+  assignIfPresent(search, "close", messages.searchClose);
+  assignIfPresent(search, "introTitle", messages.searchIntroTitle);
+  assignIfPresent(search, "introText", messages.searchIntroText);
+  assignIfPresent(search, "introShortcut", messages.searchIntroShortcut);
+  assignIfPresent(search, "loading", messages.searchLoading);
+  assignIfPresent(search, "errorTitle", messages.searchErrorTitle);
+  assignIfPresent(search, "retry", messages.searchRetry);
+  assignIfPresent(search, "emptyTitle", messages.searchEmptyTitle);
+  assignIfPresent(search, "emptyText", messages.searchEmptyText);
+  assignIfPresent(search, "resultCountOne", messages.searchResultCountOne);
+  assignIfPresent(search, "resultCount", messages.searchResultCount);
+  assignIfPresent(search, "resultsLabel", messages.searchResultsLabel);
+  assignIfPresent(search, "resultPage", messages.searchResultPage);
+  assignIfPresent(search, "hintSelect", messages.searchHintSelect);
+  assignIfPresent(search, "hintOpen", messages.searchHintOpen);
+  assignIfPresent(search, "hintClose", messages.searchHintClose);
+  assignIfPresent(search, "failed", messages.searchFailed);
+
   const result: Record<string, Record<string, string>> = {};
   if (Object.keys(docHint).length > 0) result.docHint = docHint;
   if (Object.keys(imagePreview).length > 0) result.imagePreview = imagePreview;
+  if (Object.keys(search).length > 0) result.search = search;
   return result;
 }
 

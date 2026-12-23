@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useHostSettingsPanels } from "akari-ui-components/core";
+import { MorphDialog } from "akari-ui-components/motion";
 
 import { useAkariI18n } from "../../composables/useI18n";
 import { useAkariConfig } from "../../composables/useAkariConfig";
+import { useAkariSettings } from "../../composables/useSettings";
 import { useAkariSettingsDialog } from "../../composables/useSettingsDialog";
 import { AKARI_SETTINGS_ID } from "../../constants";
-import MorphDialog from "../shell/MorphDialog.vue";
 import SettingsPanel from "./SettingsPanel.vue";
 
 const config = useAkariConfig();
 const { t } = useAkariI18n();
+const { settings } = useAkariSettings();
 const dialog = useAkariSettingsDialog();
 const hostSettingsPanels = useHostSettingsPanels();
 
@@ -27,6 +29,7 @@ const panel = computed(() => config.value.components.Settings ?? SettingsPanel);
     icon="settings"
     :close-label="t('settingsClose')"
     width="560px"
+    :motion="settings.motion"
   >
     <div
       :id="AKARI_SETTINGS_ID"

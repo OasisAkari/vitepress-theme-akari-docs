@@ -30,15 +30,14 @@ import {
   useContentLight,
 } from "../composables/usePattern";
 import { provideAkariConfig } from "../composables/useAkariConfig";
-import { useCompositedDrawer } from "../composables/useCompositedDrawer";
+import { useCompositedDrawer } from "akari-ui-components/motion";
 import { useMediaQuery } from "../composables/useMediaQuery";
 import { usePageTransition } from "../composables/usePageTransition";
 import { useScrolledUnder } from "../composables/useScrolledUnder";
 import { provideAkariSettings } from "../composables/useSettings";
 import { provideAkariSettingsDialog } from "../composables/useSettingsDialog";
 import { provideAkariTabs } from "../composables/useTabs";
-import SearchDialog from "../search/components/SearchDialog.vue";
-import SearchDockLayer from "../search/components/SearchDockLayer.vue";
+import { SearchDialog, SearchDockLayer } from "akari-ui-components/search";
 import { provideAkariSearch } from "../search/useSearch";
 import { provideAkariSearchDock } from "../search/useSearchDock";
 import {
@@ -54,7 +53,7 @@ const hostOverlays = useHostOverlays();
 const settingsApi = provideAkariSettings(config);
 const { settings } = settingsApi;
 const { resolved: resolvedScheme } = provideAkariColorScheme(settingsApi);
-const search = provideAkariSearch(config);
+const search = provideAkariSearch(config, () => settings.motion);
 provideAkariSearchDock(search);
 provideAkariLocaleDialog();
 provideAkariSettingsDialog();

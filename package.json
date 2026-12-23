@@ -18,7 +18,7 @@
     "@m3e/icons": "2.16.0",
     "@m3e/web": "2.16.0",
     "@material/material-color-utilities": "^0.4.0",
-    "akari-ui-components": "^0.1.3"
+    "akari-ui-components": "^0.2.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

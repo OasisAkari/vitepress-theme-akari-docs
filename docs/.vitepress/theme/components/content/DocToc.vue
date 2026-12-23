@@ -11,7 +11,7 @@ import { onContentUpdated, useData, useRoute } from "vitepress";
 
 import { useAkariConfig } from "../../composables/useAkariConfig";
 import { AKARI_CONTENT_ID } from "../../constants";
-import { prefersReducedMotion } from "../../search/animation";
+import { prefersReducedMotion } from "akari-ui-components/motion";
 import {
   findActiveHeading,
   focusHeading,

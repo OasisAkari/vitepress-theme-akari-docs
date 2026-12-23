@@ -2,18 +2,21 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vitepress";
 
+import { MorphDialog } from "akari-ui-components/motion";
+
 import { useAkariI18n } from "../../composables/useI18n";
 import { useAkariLocaleDialog } from "../../composables/useLocaleDialog";
 import {
   useAkariLocales,
   type AkariLocaleOption,
 } from "../../composables/useLocales";
-import MorphDialog from "./MorphDialog.vue";
+import { useAkariSettings } from "../../composables/useSettings";
 
 const TITLE_ID = "akari-locale-dialog-title";
 
 const { t, lang } = useAkariI18n();
 const { locales } = useAkariLocales();
+const { settings } = useAkariSettings();
 const dialog = useAkariLocaleDialog();
 const router = useRouter();
 
@@ -95,6 +98,7 @@ function onOptionClick(event: MouseEvent): void {
     outlined-icon
     :close-label="t('languageDialogClose')"
     width="400px"
+    :motion="settings.motion"
     :focus="focusCurrent"
   >
     <m3e-list
