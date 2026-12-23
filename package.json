@@ -15,21 +15,21 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@m3e/icons": "1.0.24",
+    "@m3e/icons": "2.16.0",
     "@m3e/web": "2.16.0",
     "@material/material-color-utilities": "^0.4.0",
-    "akari-ui-components": "^0.1.1"
+    "akari-ui-components": "^0.1.2"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.12",
     "gray-matter": "^4.0.3",
     "markdown-it-image-size": "^16.0.2",
-    "minisearch": "^7.2.0",
-    "sharp": "^0.35.5",
-    "typescript": "5.9.3",
+    "minisearch": "^7.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "6.0.3",
     "vitepress": "2.0.0-alpha.21",
     "vitest": "5.1.2",
-    "vue": "^3.5.43",
+    "vue": "^3.5.48",
     "vue-tsc": "3.4.4"
   }
 }
