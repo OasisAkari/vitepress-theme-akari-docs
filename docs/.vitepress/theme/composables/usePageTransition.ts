@@ -2,14 +2,41 @@ import { onUnmounted, type Ref } from "vue";
 import { onContentUpdated, useRoute, useRouter } from "vitepress";
 
 /**
+ * Checks whether any node has an active opacity or transform CSS transition.
+ */
+function hasRunningMotion(nodes: Iterable<Element>): boolean {
+  if (typeof CSSTransition === "undefined") return false;
+
+  for (const node of nodes) {
+    if (typeof node.getAnimations !== "function") continue;
+    const active = node
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation instanceof CSSTransition &&
+          animation.playState === "running" &&
+          (animation.transitionProperty === "opacity" ||
+            animation.transitionProperty === "transform"),
+      );
+    if (active) return true;
+  }
+
+  return false;
+}
+
+/**
  * Settles once the element's fade (its opacity transition, or its
  * children's when only they fade) ends. A lift still running from an
  * interrupted fade-in is not waited for: it happens at zero opacity, where
  * it cannot be seen.
  */
 function fadeSettled(element: HTMLElement): Promise<void> {
+  if (typeof CSSTransition === "undefined") return Promise.resolve();
+
   const fades = [element, ...element.children]
-    .flatMap((node) => node.getAnimations())
+    .flatMap((node) =>
+      typeof node.getAnimations === "function" ? node.getAnimations() : [],
+    )
     .filter(
       (animation) =>
         animation instanceof CSSTransition &&
@@ -56,10 +83,36 @@ export function usePageTransition(
   const previousAfterLoad = router.onAfterPageLoad;
 
   let generation = 0;
-  let lastDirection = 0;
+  let activeDirection = 0;
+  let nextDirection = 0;
+  let enterFrame: number | null = null;
+  let fallbackFrame: number | null = null;
   let leaving: Promise<void> = Promise.resolve();
   // Path of the latest page load until it is on screen.
   let target: string | null = null;
+
+  function applyAxis(surface: HTMLElement | null, dir: number): void {
+    activeDirection = dir;
+    if (!surface) return;
+    if (dir > 0) {
+      surface.setAttribute("data-axis", "forward");
+    } else if (dir < 0) {
+      surface.setAttribute("data-axis", "backward");
+    } else {
+      surface.removeAttribute("data-axis");
+    }
+  }
+
+  function cancelFrames(): void {
+    if (enterFrame !== null) {
+      cancelAnimationFrame(enterFrame);
+      enterFrame = null;
+    }
+    if (fallbackFrame !== null) {
+      cancelAnimationFrame(fallbackFrame);
+      fallbackFrame = null;
+    }
+  }
 
   function publishTransitionVars(
     opacity: string,
@@ -85,10 +138,11 @@ export function usePageTransition(
     const surface = element.value;
     if (!surface) return Promise.resolve();
 
+    cancelFrames();
     surface.classList.remove("is-entering");
     surface.classList.add("is-leaving");
-    if (lastDirection !== 0) {
-      const shift = lastDirection * (surface.dir === "rtl" ? -30 : 30);
+    if (activeDirection !== 0) {
+      const shift = activeDirection * (surface.dir === "rtl" ? -30 : 30);
       publishTransitionVars("0", `${-shift}px`, "0px");
     } else {
       publishTransitionVars("0", "0px", "0px");
@@ -101,18 +155,21 @@ export function usePageTransition(
     if (!surface?.classList.contains("is-leaving")) return;
     if (target !== null && route.path !== target) return;
 
+    cancelFrames();
     target = null;
+    applyAxis(surface, nextDirection);
     const current = generation;
-    const shift = lastDirection * (surface.dir === "rtl" ? -30 : 30);
+    const shift = activeDirection * (surface.dir === "rtl" ? -30 : 30);
     surface.classList.replace("is-leaving", "is-entering");
     publishTransitionVars(
       "0",
-      `${lastDirection !== 0 ? shift : 0}px`,
-      lastDirection !== 0 ? "0px" : "16px",
+      `${activeDirection !== 0 ? shift : 0}px`,
+      activeDirection !== 0 ? "0px" : "16px",
     );
     // Commit the lowered, transparent start state before releasing it.
     void surface.getBoundingClientRect();
-    requestAnimationFrame(() => {
+    enterFrame = requestAnimationFrame(() => {
+      enterFrame = null;
       if (current === generation) {
         surface.classList.remove("is-entering");
         publishTransitionVars("1", "0px", "0px");
@@ -125,32 +182,66 @@ export function usePageTransition(
 
     generation += 1;
     target = loadPath(href);
-    const direction = axis?.(route.path, target) ?? 0;
-    lastDirection = direction;
-    if (direction) {
-      element.value?.setAttribute(
-        "data-axis",
-        direction > 0 ? "forward" : "backward",
-      );
+    const requestedDirection = axis?.(route.path, target) ?? 0;
+    const surface = element.value;
+
+    if (surface) {
+      const hasAxis = surface.hasAttribute("data-axis");
+      const leavingOrEntering =
+        surface.classList.contains("is-leaving") ||
+        surface.classList.contains("is-entering");
+
+      if (hasAxis && (leavingOrEntering || hasRunningMotion(surface.children))) {
+        if (requestedDirection === 0) {
+          // Keep current data-axis while leaving; clear it at opacity: 0 on enter.
+          nextDirection = 0;
+        } else {
+          applyAxis(surface, requestedDirection);
+          nextDirection = requestedDirection;
+        }
+      } else if (
+        !hasAxis &&
+        (leavingOrEntering || hasRunningMotion([surface]))
+      ) {
+        // Keep surface mode so .akari-doc fades out cleanly without snapping opacity to 1.
+        activeDirection = 0;
+        nextDirection = 0;
+      } else {
+        applyAxis(surface, requestedDirection);
+        nextDirection = requestedDirection;
+      }
     } else {
-      element.value?.removeAttribute("data-axis");
+      activeDirection = requestedDirection;
+      nextDirection = requestedDirection;
     }
+
     leaving = leave();
   };
 
   router.onAfterPageLoad = async (href) => {
+    const current = generation;
     await previousAfterLoad?.(href);
     await leaving;
 
     // The route commits right after this hook and the new content reports
     // itself through onContentUpdated. Reloading the page already on screen
     // renders nothing new, so the next frame reveals it as well.
-    if (loadPath(href) === target) requestAnimationFrame(enter);
+    if (current === generation && loadPath(href) === target) {
+      if (fallbackFrame !== null) {
+        cancelAnimationFrame(fallbackFrame);
+        fallbackFrame = null;
+      }
+      fallbackFrame = requestAnimationFrame(() => {
+        fallbackFrame = null;
+        if (current === generation) enter();
+      });
+    }
   };
 
   onContentUpdated(enter);
 
   onUnmounted(() => {
+    cancelFrames();
     clearTransitionVars();
     router.onBeforePageLoad = previousBeforeLoad;
     router.onAfterPageLoad = previousAfterLoad;
