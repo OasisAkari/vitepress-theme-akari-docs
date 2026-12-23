@@ -12,6 +12,11 @@ export interface AkariMarkdownOptions {
    * one when a page renders; or the options to do it with. Defaults to true.
    */
   remoteImageSize?: boolean | AkariImageSizeOptions;
+  /**
+   * Whether to wrap standalone Markdown images in `<AkariImagePreview>` so
+   * clicking opens the zoomable lightbox. Defaults to true.
+   */
+  imagePreview?: boolean;
 }
 
 /**
@@ -23,11 +28,12 @@ export function akariMarkdown(
   options: AkariMarkdownOptions = {},
 ): void {
   frameTables(md);
-  const { remoteImageSize = true } = options;
+  const { remoteImageSize = true, imagePreview = true } = options;
   if (remoteImageSize !== false) {
     sizeRemoteImages(md, remoteImageSize === true ? {} : remoteImageSize);
   }
   lazyImages(md);
+  if (imagePreview !== false) wrapPreviewImages(md);
 }
 
 /**
@@ -154,5 +160,101 @@ function withLazyAttributes(tag: string): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+const HTML_COMMENT = /<!--[\s\S]*?-->/g;
+const HTML_SCRIPT_OR_STYLE = /<(?:script|style)\b[\s\S]*?<\/(?:script|style)>/gi;
+const PREVIEW_SKIP_CONTAINER_TAG =
+  /<(\/?)(?:a|button|AkariImagePreview|ImagePreview|akari-image-preview|image-preview|picture)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+
+function countHtmlContainerDelta(html: string): number {
+  const cleaned = html
+    .replace(HTML_COMMENT, "")
+    .replace(HTML_SCRIPT_OR_STYLE, "");
+  let delta = 0;
+  PREVIEW_SKIP_CONTAINER_TAG.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = PREVIEW_SKIP_CONTAINER_TAG.exec(cleaned)) !== null) {
+    const tag = match[0];
+    const isClosing = match[1] === "/";
+    if (isClosing) {
+      delta -= 1;
+    } else if (!tag.endsWith("/>")) {
+      delta += 1;
+    }
+  }
+  return delta;
+}
+
+/**
+ * Wraps standalone Markdown images in `<AkariImagePreview>` (without passing
+ * `src` so the inner VitePress-sized/hashed `<img>` stays authoritative).
+ * Images inside links, buttons, `<picture>`, or an existing preview wrapper
+ * are left alone.
+ */
+function wrapPreviewImages(md: MarkdownRenderer): void {
+  md.core.ruler.push("akari_image_preview_mark", (state) => {
+    let blockSkipDepth = 0;
+    for (const token of state.tokens) {
+      if (token.type === "html_block") {
+        blockSkipDepth = Math.max(
+          0,
+          blockSkipDepth + countHtmlContainerDelta(token.content),
+        );
+        continue;
+      }
+      if (token.type !== "inline" || !token.children) continue;
+      let inlineSkipDepth = blockSkipDepth;
+      let linkDepth = 0;
+      for (const child of token.children) {
+        if (child.type === "html_inline") {
+          inlineSkipDepth = Math.max(
+            0,
+            inlineSkipDepth + countHtmlContainerDelta(child.content),
+          );
+        } else if (child.type === "link_open") {
+          linkDepth += 1;
+        } else if (child.type === "link_close") {
+          linkDepth = Math.max(0, linkDepth - 1);
+        } else if (
+          child.type === "image" &&
+          inlineSkipDepth === 0 &&
+          linkDepth === 0
+        ) {
+          child.meta = {
+            ...(child.meta ?? {}),
+            akariImagePreview: true,
+          };
+        }
+      }
+    }
+  });
+
+  const render = md.renderer.rules.image;
+  md.renderer.rules.image = (tokens, index, options, env, self) => {
+    const token = tokens[index];
+    const rendered = render
+      ? render(tokens, index, options, env, self)
+      : self.renderToken(tokens, index, options);
+    if (!token?.meta?.akariImagePreview) return rendered;
+    const alt = (
+      token.children
+        ? self.renderInlineAsText(token.children, options, env)
+        : (token.attrGet("alt") ?? "")
+    ).trim();
+    const metaSrc =
+      token.attrGet("data-akari-image-src") ?? token.attrGet("src") ?? "";
+    const attrs = [
+      alt ? `alt="${escapeAttribute(alt)}"` : "",
+      metaSrc ? `meta-src="${escapeAttribute(metaSrc)}"` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return `<AkariImagePreview${attrs ? ` ${attrs}` : ""}>${rendered}</AkariImagePreview>`;
+  };
 }

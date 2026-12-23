@@ -155,4 +155,50 @@ describe("akariMarkdown", () => {
       await render(`![](${src})`, { remoteImageSize: false }),
     ).not.toContain("width=");
   });
+
+  it("wraps standalone Markdown images in AkariImagePreview without duplicating src", async () => {
+    const heroHtml = await render("![Hero](/hero/wide.svg)");
+    expect(heroHtml).toMatch(
+      /<AkariImagePreview alt="Hero" meta-src="\/hero\/wide\.svg"><img[^>]*src="\/hero\/wide\.svg"[^>]*width="1200" height="600"[^>]*><\/AkariImagePreview>/,
+    );
+    expect(heroHtml).not.toMatch(/<AkariImagePreview\b[^>]*\ssrc=/);
+    expect(heroHtml).toContain('loading="lazy"');
+    expect(heroHtml).toContain('decoding="async"');
+    expect(heroHtml).toContain('data-akari-image-src="/hero/wide.svg"');
+
+    const localHtml = await render("![](./shell.svg)");
+    expect(localHtml).toMatch(
+      /<AkariImagePreview meta-src="\.\/shell\.svg"><img[^>]*width="320" height="240"[^>]*><\/AkariImagePreview>/,
+    );
+    expect(localHtml).not.toMatch(/<AkariImagePreview\b[^>]*\ssrc=/);
+    expect(localHtml).toContain('loading="lazy"');
+    expect(localHtml).toContain('decoding="async"');
+    expect(localHtml).toContain('data-akari-image-src="./shell.svg"');
+  });
+
+  it("does not wrap linked Markdown images", async () => {
+    const mdLink = await render("[![Badge](/hero/wide.svg)](https://example.com)");
+    expect(mdLink).not.toContain("<AkariImagePreview");
+
+    const htmlLink = await render(
+      '<a href="https://example.com">![Badge](/hero/wide.svg)</a>',
+    );
+    expect(htmlLink).not.toContain("<AkariImagePreview");
+  });
+
+  it("does not double-wrap images already inside AkariImagePreview", async () => {
+    const html = await render(
+      "<AkariImagePreview>\n\n![Hero](/hero/wide.svg)\n\n</AkariImagePreview>",
+    );
+    expect(html.match(/<AkariImagePreview\b/g)).toHaveLength(1);
+  });
+
+  it("disables image preview auto-wrapping when imagePreview is false", async () => {
+    const html = await render("![Hero](/hero/wide.svg)", {
+      imagePreview: false,
+    });
+    expect(html).not.toContain("<AkariImagePreview");
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain('decoding="async"');
+  });
 });

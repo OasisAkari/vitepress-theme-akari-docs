@@ -24,7 +24,7 @@ import { provideAkariLocaleDialog } from "../composables/useLocaleDialog";
 import { useAkariLocales } from "../composables/useLocales";
 import { useHero } from "../composables/useHero";
 import { useHeroColor } from "../composables/useHeroColor";
-import { useLazyMedia } from "akari-ui-components/primitives";
+import { ImagePreview, useLazyMedia } from "akari-ui-components/primitives";
 import {
   providePagePattern,
   useContentLight,
@@ -108,9 +108,39 @@ const components = computed(() => ({
   Content: config.value.components.Content ?? "div",
 }));
 
+const PROSE_MEDIA_EXCLUDE =
+  "button, .akari-image-preview, [data-akari-media='managed'], [data-no-preview], .chat-transcript, .chat-example, .link-card";
+const PROSE_PREVIEW_EXCLUDE =
+  "a, button, .akari-image-preview, [data-akari-media='managed'], [data-no-preview], .chat-transcript, .chat-example, .link-card";
+
+const prosePreviewOpen = ref(false);
+const prosePreviewSrc = ref("");
+const prosePreviewAlt = ref("");
+const prosePreviewMetaSrc = ref("");
+const prosePreviewOrigin = ref<HTMLElement | null>(null);
+
+function onProseClick(event: MouseEvent): void {
+  const target = event.target;
+  if (!(target instanceof HTMLImageElement)) return;
+  if (target.closest(PROSE_PREVIEW_EXCLUDE)) return;
+  const src = target.currentSrc || target.getAttribute("src") || target.src;
+  if (!src) return;
+  prosePreviewSrc.value = src;
+  prosePreviewAlt.value = target.getAttribute("alt") ?? "";
+  prosePreviewMetaSrc.value =
+    target.getAttribute("data-akari-image-src") ??
+    target.getAttribute("src") ??
+    "";
+  prosePreviewOrigin.value = target;
+  prosePreviewOpen.value = true;
+}
+
 usePageTransition(pageElement, tabs.direction);
 useContentLight(pageElement);
-useLazyMedia(pageElement, { selector: ".akari-prose img" });
+useLazyMedia(pageElement, {
+  selector: ".akari-prose img",
+  excludeSelector: PROSE_MEDIA_EXCLUDE,
+});
 useScrolledUnder(scrollSentinel);
 
 const desktopNavMedia =
@@ -321,7 +351,7 @@ onUnmounted(() => {
                       {{ config.messages.notFoundLink }}
                     </a>
                   </div>
-                  <div v-else class="akari-prose">
+                  <div v-else class="akari-prose" @click="onProseClick">
                     <Content />
                   </div>
                 </component>
@@ -353,6 +383,13 @@ onUnmounted(() => {
       v-for="(Overlay, index) in hostOverlays"
       :key="index"
       :is="Overlay"
+    />
+    <ImagePreview
+      v-model:open="prosePreviewOpen"
+      :src="prosePreviewSrc"
+      :alt="prosePreviewAlt"
+      :meta-src="prosePreviewMetaSrc"
+      :origin="prosePreviewOrigin"
     />
   </m3e-theme>
 </template>
