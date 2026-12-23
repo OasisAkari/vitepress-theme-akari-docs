@@ -1,14 +1,34 @@
+import type {
+  AkariHostPlugin,
+  AkariMessagesOverride,
+  AkariVariantMap,
+} from "akari-ui-components/core";
+import { DocHint, ImagePreview } from "akari-ui-components/primitives";
+import "akari-ui-components/primitives/style.css";
 import { inBrowser, type Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme-without-fonts";
+import type { Component } from "vue";
 
+import {
+  installAkariUi,
+  mapThemeMessagesToUiMessages,
+  provideAkariUiBridge,
+  resolveVitePressUrl,
+} from "./bridge/akari-ui";
+import { provideAkariThemeDefaults } from "./composables/useAkariConfig";
 import { provideAkariSiteData } from "./composables/useLocales";
-import { getAkariGpuTier } from "./gpu-tier";
-import SearchDock from "./search/components/SearchDock.vue";
-import DocHint from "./components/content/DocHint.vue";
-import ImagePreview from "./components/content/ImagePreview.vue";
+import { getAkariGpuTier, hasAkariGpu } from "./gpu-tier";
 import Layout from "./layouts/AkariLayout.vue";
 import { routeComponentLinks, smoothScrollAnchors } from "./links";
+import {
+  AKARI_STYLE_PRESETS,
+  DEFAULT_STYLE_PRESET,
+  isAkariStylePreset,
+  resolveAkariStyleVariants,
+} from "./presets";
+import SearchDock from "./search/components/SearchDock.vue";
 import "./styles/index.css";
+import type { AkariStylePresetName } from "./types";
 
 if (!import.meta.env.SSR) {
   void import("./m3e").then(() => {
@@ -17,26 +37,53 @@ if (!import.meta.env.SSR) {
   });
 }
 
-export default {
-  extends: DefaultTheme,
-  Layout,
-  enhanceApp({ app, router, siteData }) {
-    provideAkariSiteData(app, siteData);
-    app.component("DocHint", DocHint);
-    app.component("SearchDock", SearchDock);
-    app.component("AkariImagePreview", ImagePreview);
-    app.component("AkariSearchDock", SearchDock);
-    if (inBrowser) {
-      // Publish the tier on <html> before the first scroll; CSS uses it to
-      // choose the GPU topbar transition over the cheaper surface mask.
-      void getAkariGpuTier();
-      routeComponentLinks(router);
-      smoothScrollAnchors(router);
-    }
-  },
-} satisfies Theme;
+export interface AkariThemeOptions {
+  style?: AkariStylePresetName;
+  variants?: AkariVariantMap;
+  messages?: AkariMessagesOverride;
+  plugins?: AkariHostPlugin[];
+  components?: Record<string, Component>;
+  enhanceApp?: Theme["enhanceApp"];
+}
 
-export { DocHint };
+export function createAkariTheme(options: AkariThemeOptions = {}): Theme {
+  return {
+    extends: DefaultTheme,
+    Layout,
+    async enhanceApp(ctx) {
+      const { app, router, siteData } = ctx;
+      provideAkariSiteData(app, siteData);
+      if (options.style !== undefined || options.variants !== undefined) {
+        provideAkariThemeDefaults(app, {
+          style: options.style,
+          variants: options.variants,
+        });
+      }
+      installAkariUi(app, router, {
+        components: options.components,
+        plugins: options.plugins,
+        variants: options.variants,
+        messages: options.messages,
+      });
+      app.component("DocHint", DocHint);
+      app.component("SearchDock", SearchDock);
+      app.component("AkariImagePreview", ImagePreview);
+      app.component("AkariSearchDock", SearchDock);
+      if (inBrowser) {
+        // Publish the tier on <html> before the first scroll; CSS uses it to
+        // choose the GPU topbar transition over the cheaper surface mask.
+        void getAkariGpuTier();
+        routeComponentLinks(router);
+        smoothScrollAnchors(router);
+      }
+      await options.enhanceApp?.(ctx);
+    },
+  } satisfies Theme;
+}
+
+export default createAkariTheme();
+
+export { DocHint, ImagePreview as AkariImagePreview };
 export * from "./types";
 export { defineAkariConfig, defineAkariThemeConfig } from "./config";
 export { defineAkariLanguage } from "./define";
@@ -54,7 +101,6 @@ export { useAkariColorScheme } from "./composables/useColorScheme";
 export { useAkariI18n } from "./composables/useI18n";
 export { useAkariLocales } from "./composables/useLocales";
 export type { AkariLocaleOption } from "./composables/useLocales";
-export { default as AkariImagePreview } from "./components/content/ImagePreview.vue";
 export * from "./image-preview";
 export { useAkariSettings } from "./composables/useSettings";
 export { useSidebar } from "./composables/useSidebar";
@@ -67,3 +113,25 @@ export type {
   AkariSearchBackend,
   AkariSearchHandler,
 } from "./search/types";
+export {
+  AKARI_STYLE_PRESETS,
+  DEFAULT_STYLE_PRESET,
+  getAkariGpuTier,
+  hasAkariGpu,
+  installAkariUi,
+  isAkariStylePreset,
+  mapThemeMessagesToUiMessages,
+  provideAkariUiBridge,
+  resolveAkariStyleVariants,
+  resolveVitePressUrl,
+};
+export {
+  registerHeroBackdrop,
+  useHeroBackdrops,
+  useHostLayouts,
+  useHostOverlays,
+  useHostRegistry,
+  useHostSettingsPanels,
+  type AkariHostPlugin,
+  type AkariVariantMap,
+} from "akari-ui-components/core";

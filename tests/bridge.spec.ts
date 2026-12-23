@@ -1,0 +1,259 @@
+import { computed, createSSRApp, defineComponent, h } from "vue";
+import { renderToString } from "vue/server-renderer";
+import { describe, expect, it, vi } from "vitest";
+import type { Router } from "vitepress";
+
+vi.mock("virtual:akari-image-colors", () => ({
+  default: {},
+}));
+
+vi.mock("vitepress/theme-without-fonts", () => ({
+  default: { name: "DefaultTheme" },
+}));
+
+vi.mock("vitepress", () => ({
+  inBrowser: false,
+  withBase: (path: string) => `/docs${path}`,
+  useData: () => ({
+    theme: { value: {} },
+    site: { value: { title: "Docs", lang: "en-US", base: "/docs/" } },
+    lang: { value: "en-US" },
+    page: { value: { relativePath: "index.md", filePath: "index.md", title: "Home" } },
+    frontmatter: { value: {} },
+  }),
+  useRouter: () => ({}),
+}));
+
+vi.mock("../docs/.vitepress/theme/layouts/AkariLayout.vue", () => ({
+  default: defineComponent({
+    name: "MockAkariLayout",
+    render: () => h("div"),
+  }),
+}));
+
+vi.mock("../docs/.vitepress/theme/search/components/SearchDock.vue", () => ({
+  default: defineComponent({
+    name: "MockSearchDock",
+    render: () => h("div"),
+  }),
+}));
+
+vi.mock("../docs/.vitepress/theme/styles/index.css", () => ({}));
+vi.mock("akari-ui-components/primitives/style.css", () => ({}));
+
+import {
+  useHeroBackdrops,
+  useHostLayouts,
+  useHostOverlays,
+  useHostSettingsPanels,
+  useUiContext,
+  type AkariHostPlugin,
+} from "akari-ui-components/core";
+import {
+  installAkariUi,
+  mapThemeMessagesToUiMessages,
+  provideAkariUiBridge,
+  resolveVitePressUrl,
+} from "../docs/.vitepress/theme/bridge/akari-ui";
+import { resolveAkariConfig } from "../docs/.vitepress/theme/config";
+import { createAkariTheme } from "../docs/.vitepress/theme/index";
+
+function makeFakeApp() {
+  const provided = new Map<unknown, unknown>();
+  const components = new Map<string, unknown>();
+  const app = {
+    provide(key: unknown, value: unknown) {
+      provided.set(key, value);
+      return app;
+    },
+    component(name: string, comp: unknown) {
+      components.set(name, comp);
+      return app;
+    },
+    use(plugin: { install?: (a: unknown) => void }) {
+      plugin.install?.(app);
+      return app;
+    },
+    _context: { provides: {} },
+  };
+  return { app, provided, components };
+}
+
+describe("akari-ui bridge", () => {
+  it("resolves site-relative URLs through applyBase and leaves external/relative links untouched", () => {
+    const applyBase = (path: string) => `/sub${path}`;
+    expect(resolveVitePressUrl("/guide/intro", applyBase)).toBe("/sub/guide/intro");
+    expect(resolveVitePressUrl("//cdn.example.com/a.js", applyBase)).toBe("//cdn.example.com/a.js");
+    expect(resolveVitePressUrl("https://example.com", applyBase)).toBe("https://example.com");
+    expect(resolveVitePressUrl("guide.md#sec", applyBase)).toBe("guide.md#sec");
+    expect(resolveVitePressUrl("#heading", applyBase)).toBe("#heading");
+  });
+
+  it("maps theme DocHint and ImagePreview messages into ui messages override shape", () => {
+    expect(mapThemeMessagesToUiMessages({})).toEqual({});
+
+    const mapped = mapThemeMessagesToUiMessages({
+      docHintDetail: "Details",
+      docHintTip: "Hint",
+      docHintRule: "Rule",
+      docHintLimit: "Limit",
+      docHintOpenLabel: "Open {label}",
+      docHintClose: "Dismiss",
+      imagePreview: "Preview {alt}",
+      imagePreviewNoAlt: "Preview",
+      imagePreviewOpen: "Expand",
+      imagePreviewZoomIn: "Zoom +",
+      imagePreviewZoomOut: "Zoom -",
+      imagePreviewZoomStatus: "{percentage}",
+      imagePreviewRotateLeft: "Left",
+      imagePreviewRotateRight: "Right",
+      imagePreviewResetView: "Reset",
+      imagePreviewClose: "Close",
+    });
+
+    expect(mapped).toEqual({
+      docHint: {
+        detail: "Details",
+        tip: "Hint",
+        rule: "Rule",
+        limit: "Limit",
+        openLabel: "Open {label}",
+        close: "Dismiss",
+      },
+      imagePreview: {
+        preview: "Preview {alt}",
+        previewNoAlt: "Preview",
+        open: "Expand",
+        zoomIn: "Zoom +",
+        zoomOut: "Zoom -",
+        zoomStatus: "{percentage}",
+        rotateLeft: "Left",
+        rotateRight: "Right",
+        resetView: "Reset",
+        close: "Close",
+      },
+    });
+  });
+
+  it("installAkariUi registers host plugin contributions and chains router.onBeforeRouteChange", async () => {
+    const OverlayComp = defineComponent({ name: "TestOverlay", render: () => h("div") });
+    const PanelComp = defineComponent({ name: "TestPanel", render: () => h("div") });
+    const LayoutComp = defineComponent({ name: "TestLayout", render: () => h("div") });
+    const BackdropComp = defineComponent({ name: "TestBackdrop", render: () => h("div") });
+    const setupSpy = vi.fn();
+
+    const plugin: AkariHostPlugin = {
+      name: "test-host-plugin",
+      overlays: [OverlayComp],
+      settingsPanels: [PanelComp],
+      layouts: { custom: LayoutComp },
+      heroBackdrops: { customBackdrop: BackdropComp },
+      setup: setupSpy,
+    };
+
+    const previousResults: string[] = [];
+    let allowPrevious = true;
+    const router = {
+      onBeforeRouteChange: vi.fn(async (to: string) => {
+        previousResults.push(to);
+        return allowPrevious;
+      }),
+    } as unknown as Router;
+
+    let guardResult: boolean | void = true;
+    const guardCalls: string[] = [];
+    let capturedOverlays: readonly unknown[] = [];
+    let capturedPanels: readonly unknown[] = [];
+    let capturedLayouts: Readonly<Record<string, unknown>> = {};
+    let capturedBackdrop: unknown;
+
+    const Consumer = defineComponent({
+      setup() {
+        const ui = useUiContext();
+        ui.value.onBeforeNavigate((to) => {
+          guardCalls.push(to);
+          return guardResult;
+        });
+        capturedOverlays = useHostOverlays().value;
+        capturedPanels = useHostSettingsPanels().value;
+        capturedLayouts = useHostLayouts().value;
+        capturedBackdrop = useHeroBackdrops().get("customBackdrop");
+        return () => h("div");
+      },
+    });
+
+    const Probe = defineComponent({
+      setup() {
+        const config = computed(() =>
+          resolveAkariConfig({}, { title: "Docs", lang: "en-US" }),
+        );
+        provideAkariUiBridge(config);
+        return () => h(Consumer);
+      },
+    });
+
+    const app = createSSRApp(Probe);
+    const uiPlugin = installAkariUi(app, router, { plugins: [plugin] });
+    await renderToString(app);
+
+    expect(setupSpy).toHaveBeenCalledTimes(1);
+    expect(uiPlugin.overlays).toContain(OverlayComp);
+    expect(uiPlugin.settingsPanels).toContain(PanelComp);
+    expect(uiPlugin.layouts.custom).toBe(LayoutComp);
+    expect(uiPlugin.heroBackdrops.get("customBackdrop")).toBe(BackdropComp);
+    expect(capturedOverlays).toContain(OverlayComp);
+    expect(capturedPanels).toContain(PanelComp);
+    expect(capturedLayouts.custom).toBe(LayoutComp);
+    expect(capturedBackdrop).toBe(BackdropComp);
+
+    // Chained navigation hook runs previous hook and registered guard.
+    await expect(router.onBeforeRouteChange!("/first")).resolves.toBe(true);
+    expect(previousResults).toEqual(["/first"]);
+    expect(guardCalls).toEqual(["/first"]);
+
+    // Registered guard returning false blocks navigation.
+    guardResult = false;
+    await expect(router.onBeforeRouteChange!("/blocked-by-guard")).resolves.toBe(false);
+    expect(previousResults).toEqual(["/first", "/blocked-by-guard"]);
+    expect(guardCalls).toEqual(["/first", "/blocked-by-guard"]);
+
+    // Previous hook returning false short-circuits registered guards.
+    allowPrevious = false;
+    guardResult = true;
+    await expect(router.onBeforeRouteChange!("/blocked-by-prev")).resolves.toBe(false);
+    expect(guardCalls).toEqual(["/first", "/blocked-by-guard"]);
+  });
+
+  it("createAkariTheme wires style, variants, plugins, and custom components in enhanceApp", async () => {
+    const CustomWidget = defineComponent({ name: "CustomWidget", render: () => h("span") });
+    const OverlayComp = defineComponent({ name: "ThemeOverlay", render: () => h("div") });
+    const setupSpy = vi.fn();
+
+    const theme = createAkariTheme({
+      style: "editorial-blog",
+      variants: { DocHint: { type: "icon" } },
+      plugins: [{ name: "theme-plugin", overlays: [OverlayComp], setup: setupSpy }],
+      components: { CustomWidget },
+    });
+
+    const { app, components, provided } = makeFakeApp();
+    const router = {
+      onBeforeRouteChange: undefined,
+    } as unknown as Router;
+
+    await theme.enhanceApp!({
+      app: app as never,
+      router,
+      siteData: { value: { locales: {} } } as never,
+    });
+
+    expect(setupSpy).toHaveBeenCalledTimes(1);
+    expect(components.get("CustomWidget")).toBe(CustomWidget);
+    expect(components.get("DocHint")).toBeDefined();
+    expect(components.get("AkariImagePreview")).toBeDefined();
+    expect(components.get("SearchDock")).toBeDefined();
+    expect(components.get("AkariSearchDock")).toBeDefined();
+    expect(typeof router.onBeforeRouteChange).toBe("function");
+    expect(provided.size).toBeGreaterThan(0);
+  });
+});

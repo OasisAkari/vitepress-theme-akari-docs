@@ -1,3 +1,4 @@
+import { mergeVariantMaps, type AkariVariantMap } from "akari-ui-components/core";
 import {
   DEFAULT_SEARCH_DEBOUNCE,
   DEFAULT_SEARCH_MAX_RESULTS,
@@ -14,12 +15,18 @@ import {
   mergeMessages,
   resolveLanguage,
 } from "./i18n";
+import {
+  DEFAULT_STYLE_PRESET,
+  isAkariStylePreset,
+  resolveAkariStyleVariants,
+} from "./presets";
 import { mergeSettings } from "./settings";
 import type {
   AkariFooterLink,
   AkariFooterLinkGroup,
   AkariSearchBackendConfig,
   AkariSocialLink,
+  AkariStylePresetName,
   AkariThemeConfig,
   ResolvedAkariThemeConfig,
   SettingsSectionKey,
@@ -126,8 +133,25 @@ function normalizeSearchBackend(
 export function resolveAkariConfig(
   themeConfig: ThemeConfigLike = {},
   site: { title?: string; lang?: string } = {},
+  defaults?: { style?: AkariStylePresetName; variants?: AkariVariantMap },
 ): ResolvedAkariThemeConfig {
   const akari = themeConfig.akari ?? {};
+  const style: AkariStylePresetName = isAkariStylePreset(akari.style)
+    ? akari.style
+    : isAkariStylePreset(defaults?.style)
+      ? defaults.style
+      : DEFAULT_STYLE_PRESET;
+  const siteVariants =
+    akari.variants &&
+    typeof akari.variants === "object" &&
+    !Array.isArray(akari.variants)
+      ? akari.variants
+      : undefined;
+  const presetWithThemeDefaults = resolveAkariStyleVariants(
+    style,
+    defaults?.variants,
+  );
+  const variants = mergeVariantMaps(presetWithThemeDefaults, siteVariants);
   const language = resolveLanguage(site.lang, akari.languages);
   const messages = mergeMessages(language.messages, akari.messages);
   const appBar = akari.appBar ?? {};
@@ -220,6 +244,8 @@ export function resolveAkariConfig(
       language.fonts,
       akariLanguages(akari.languages),
     ),
+    style,
+    variants,
     components: akari.components ?? {},
   };
 }

@@ -19,7 +19,7 @@ function frameImage(
   base: string,
 ): void {
   if (image.closest(`.${FRAME_CLASS}`)) return;
-  if (image.closest("button, .akari-image-preview")) return;
+  if (image.closest("button, .akari-image-preview, [data-akari-media='managed']")) return;
 
   if (!image.hasAttribute("loading")) image.setAttribute("loading", "lazy");
   if (!image.hasAttribute("decoding")) image.setAttribute("decoding", "async");
