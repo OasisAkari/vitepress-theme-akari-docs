@@ -8,7 +8,7 @@ import sharp from "sharp";
 import type { Plugin, ResolvedConfig } from "vite";
 
 import { heroColorKey, imageMetaKey, type ImageMeta } from "./theme/heroColorCache";
-import { resolveHero } from "./theme/hero";
+import { resolveHero } from "akari-ui-components/reading";
 
 /**
  * Modules the theme reads build-time image metadata from. Every image the

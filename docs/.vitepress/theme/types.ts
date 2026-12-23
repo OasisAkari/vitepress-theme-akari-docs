@@ -1,50 +1,42 @@
 import type { AkariVariantMap } from "akari-ui-components/core";
+import type {
+  AkariHeroFit,
+  AkariHeroPattern,
+  AkariHeroPatternName,
+} from "akari-ui-components/reading";
+import type {
+  AkariColorScheme,
+  AkariContrastLevel,
+  AkariDirection,
+  AkariMotionScheme,
+  AkariTextSize,
+  AkariThemeSettings,
+  AkariThemeVariant,
+  SettingsSectionKey,
+  StorageLike,
+} from "akari-ui-components/settings";
 import type { HeadConfig, MarkdownLocaleOptions } from "vitepress";
 import type { Component } from "vue";
+
+export type {
+  AkariColorScheme,
+  AkariContrastLevel,
+  AkariDirection,
+  AkariHeroFit,
+  AkariHeroPattern,
+  AkariHeroPatternName,
+  AkariMotionScheme,
+  AkariTextSize,
+  AkariThemeSettings,
+  AkariThemeVariant,
+  SettingsSectionKey,
+  StorageLike,
+};
 
 export type AkariStylePresetName =
   | "clean-docs"
   | "expressive"
   | "editorial-blog";
-
-export type AkariThemeVariant =
-  | "tonal-spot"
-  | "vibrant"
-  | "fidelity"
-  | "expressive"
-  | "monochrome"
-  | "neutral"
-  | "rainbow"
-  | "fruit-salad";
-
-/**
- * Appearance: light, dark, the system's preference (`auto`, which falls back
- * to the time of day when the system cannot say), or the time of day.
- */
-export type AkariColorScheme = "light" | "dark" | "auto" | "time";
-export type AkariContrastLevel = "standard" | "medium" | "high";
-export type AkariMotionScheme = "standard" | "expressive";
-/** Text direction: the page language's own (`auto`), or forced one way. */
-export type AkariDirection = "auto" | "ltr" | "rtl";
-export type AkariTextSize = "16px" | "24px" | "32px";
-
-export type SettingsSectionKey =
-  | "color"
-  | "variant"
-  | "contrast"
-  | "motion"
-  | "direction"
-  | "textSize";
-
-export interface AkariThemeSettings {
-  color: string;
-  variant: AkariThemeVariant;
-  scheme: AkariColorScheme;
-  contrast: AkariContrastLevel;
-  motion: AkariMotionScheme;
-  direction: AkariDirection;
-  textSize: AkariTextSize;
-}
 
 export interface AkariSidebarItem {
   text: string;
@@ -161,17 +153,6 @@ export type AkariComponentSlot =
   | "Content";
 
 /** How the hero image fills its card. */
-export type AkariHeroFit = "cover" | "contain";
-
-/** The faint pattern on the hero's title card, or none. */
-export type AkariHeroPattern =
-  | "dots"
-  | "grid"
-  | "plus"
-  | "diagonal"
-  | "waves"
-  | "none";
-
 /**
  * The `hero` frontmatter of a page: a header image shown beside the page
  * title. A plain string is the image path.
@@ -707,7 +688,3 @@ export interface AkariSettingsApi {
   isDefault(): boolean;
 }
 
-export interface StorageLike {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}

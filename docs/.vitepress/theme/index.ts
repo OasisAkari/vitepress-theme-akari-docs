@@ -6,8 +6,10 @@ import type {
 import "akari-ui-components/motion/style.css";
 import { DocHint, ImagePreview } from "akari-ui-components/primitives";
 import "akari-ui-components/primitives/style.css";
+import "akari-ui-components/reading/style.css";
 import { SearchDock } from "akari-ui-components/search";
 import "akari-ui-components/search/style.css";
+import "akari-ui-components/settings/style.css";
 import { inBrowser, type Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme-without-fonts";
 import type { Component } from "vue";

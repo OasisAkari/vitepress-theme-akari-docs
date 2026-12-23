@@ -24,14 +24,14 @@ import { provideAkariLocaleDialog } from "../composables/useLocaleDialog";
 import { useAkariLocales } from "../composables/useLocales";
 import { useHero } from "../composables/useHero";
 import { useHeroColor } from "../composables/useHeroColor";
-import { useLazyMedia } from "../composables/useLazyMedia";
+import { useLazyMedia } from "akari-ui-components/primitives";
 import {
   providePagePattern,
   useContentLight,
 } from "../composables/usePattern";
 import { provideAkariConfig } from "../composables/useAkariConfig";
 import { useCompositedDrawer } from "akari-ui-components/motion";
-import { useMediaQuery } from "../composables/useMediaQuery";
+import { useMediaQuery } from "akari-ui-components/core";
 import { usePageTransition } from "../composables/usePageTransition";
 import { useScrolledUnder } from "../composables/useScrolledUnder";
 import { provideAkariSettings } from "../composables/useSettings";
@@ -110,7 +110,7 @@ const components = computed(() => ({
 
 usePageTransition(pageElement, tabs.direction);
 useContentLight(pageElement);
-useLazyMedia(pageElement);
+useLazyMedia(pageElement, { selector: ".akari-prose img" });
 useScrolledUnder(scrollSentinel);
 
 const desktopNavMedia =
@@ -294,6 +294,7 @@ onUnmounted(() => {
             class="akari-doc"
             :dir="contentDir"
             :data-pattern="pattern ?? undefined"
+            :data-akari-pattern="pattern ?? undefined"
           >
             <div class="akari-surface-cap" aria-hidden="true"></div>
             <!--

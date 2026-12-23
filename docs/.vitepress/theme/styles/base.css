@@ -37,6 +37,9 @@ html.akari-tabs-pinned .akari-toc {
   --akari-doc-toc-offset: calc(
     var(--akari-doc-app-bar-height) + 56px + 2 * var(--akari-doc-hero-inset, 8px) + 32px
   );
+  --akari-ui-toc-offset: calc(
+    var(--akari-doc-app-bar-height) + 56px + 2 * var(--akari-doc-hero-inset, 8px) + 32px
+  );
 }
 
 body {
@@ -882,7 +885,7 @@ html[data-akari-gpu-tier="bad"] *::after {
  * held under the app bar and the surface cap.
  */
 .akari-doc__inner,
-.akari-doc .akari-doc-hero {
+.akari-doc :is(.akari-doc-hero, .akari-page-hero) {
   isolation: isolate;
 }
 
@@ -909,11 +912,11 @@ html[data-akari-gpu-tier="bad"] *::after {
 }
 
 /* A hero right under the tab bar sits one inset below it (the shelf's padding). */
-.akari-doc .akari-tabs-shelf:has(+ .akari-doc-hero) {
+.akari-doc .akari-tabs-shelf:has(+ :is(.akari-doc-hero, .akari-page-hero)) {
   margin-block-end: 0;
 }
 
-.akari-doc .akari-tabs-shelf + .akari-doc-hero {
+.akari-doc .akari-tabs-shelf + :is(.akari-doc-hero, .akari-page-hero) {
   margin-block-start: 0;
 }
 

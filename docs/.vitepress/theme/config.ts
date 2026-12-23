@@ -20,7 +20,7 @@ import {
   isAkariStylePreset,
   resolveAkariStyleVariants,
 } from "./presets";
-import { mergeSettings } from "./settings";
+import { mergeSettings } from "akari-ui-components/settings";
 import type {
   AkariFooterLink,
   AkariFooterLinkGroup,

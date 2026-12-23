@@ -22,6 +22,10 @@ export const AKARI_STYLE_PRESETS: Readonly<
     CapabilityMatrix: { type: "auto" },
     ApiCatalog: { type: "detailed" },
     DependencyList: { type: "auto" },
+    WavyDivider: { type: "wavy" },
+    TocRail: { type: "indicator" },
+    PagePager: { type: "cards" },
+    PageHero: { type: "split" },
   },
   expressive: {
     DocHint: { type: "pill" },
@@ -39,6 +43,10 @@ export const AKARI_STYLE_PRESETS: Readonly<
     CapabilityMatrix: { type: "auto" },
     ApiCatalog: { type: "detailed" },
     DependencyList: { type: "collapsible" },
+    WavyDivider: { type: "wavy" },
+    TocRail: { type: "indicator" },
+    PagePager: { type: "cards" },
+    PageHero: { type: "split" },
   },
   "editorial-blog": {
     DocHint: { type: "underline" },
@@ -56,6 +64,10 @@ export const AKARI_STYLE_PRESETS: Readonly<
     CapabilityMatrix: { type: "single" },
     ApiCatalog: { type: "compact" },
     DependencyList: { type: "pills" },
+    WavyDivider: { type: "hairline" },
+    TocRail: { type: "minimal" },
+    PagePager: { type: "minimal" },
+    PageHero: { type: "banner" },
   },
 };
 

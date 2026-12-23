@@ -35,6 +35,8 @@ vi.mock("../docs/.vitepress/theme/styles/index.css", () => ({}));
 vi.mock("akari-ui-components/primitives/style.css", () => ({}));
 vi.mock("akari-ui-components/motion/style.css", () => ({}));
 vi.mock("akari-ui-components/search/style.css", () => ({}));
+vi.mock("akari-ui-components/reading/style.css", () => ({}));
+vi.mock("akari-ui-components/settings/style.css", () => ({}));
 
 import {
   useHeroBackdrops,
@@ -176,6 +178,78 @@ describe("akari-ui bridge", () => {
         hintOpen: "Open",
         hintClose: "Close hint",
         failed: "Search failed",
+      },
+    });
+  });
+
+  it("maps loadingBar, reading, and all 22 settings theme messages", () => {
+    const mapped = mapThemeMessagesToUiMessages({
+      loadingLabel: "Loading page",
+      tocOverline: "On this page",
+      tocButton: "Contents",
+      backToTop: "Back to top",
+      pagerLabel: "Pagination",
+      previousPage: "Previous",
+      nextPage: "Next",
+      settingsTitle: "Settings",
+      settingsClose: "Close settings",
+      settingsColor: "Color",
+      settingsVariant: "Variant",
+      settingsContrast: "Contrast",
+      settingsMotion: "Motion",
+      settingsDirection: "Text direction",
+      settingsTextSize: "Text size",
+      schemeLight: "Light",
+      schemeAuto: "System",
+      schemeDark: "Dark",
+      schemeTime: "Time of day",
+      schemeChanged: "Theme changed",
+      schemeChangedFollowing: "Following {mode}",
+      contrastStandard: "Default",
+      contrastMedium: "Medium",
+      contrastHigh: "High",
+      motionStandard: "Standard",
+      motionExpressive: "Expressive",
+      directionAuto: "Follow language",
+      directionLtr: "Left to right",
+      directionRtl: "Right to left",
+    });
+
+    expect(mapped).toEqual({
+      loadingBar: {
+        label: "Loading page",
+      },
+      reading: {
+        tocOverline: "On this page",
+        tocButton: "Contents",
+        backToTop: "Back to top",
+        pagerLabel: "Pagination",
+        previousPage: "Previous",
+        nextPage: "Next",
+      },
+      settings: {
+        title: "Settings",
+        close: "Close settings",
+        color: "Color",
+        variant: "Variant",
+        contrast: "Contrast",
+        motion: "Motion",
+        direction: "Text direction",
+        textSize: "Text size",
+        schemeLight: "Light",
+        schemeAuto: "System",
+        schemeDark: "Dark",
+        schemeTime: "Time of day",
+        schemeChanged: "Theme changed",
+        schemeChangedFollowing: "Following {mode}",
+        contrastStandard: "Default",
+        contrastMedium: "Medium",
+        contrastHigh: "High",
+        motionStandard: "Standard",
+        motionExpressive: "Expressive",
+        directionAuto: "Follow language",
+        directionLtr: "Left to right",
+        directionRtl: "Right to left",
       },
     });
   });

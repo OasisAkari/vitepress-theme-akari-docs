@@ -99,10 +99,52 @@ export function mapThemeMessagesToUiMessages(
   assignIfPresent(search, "hintClose", messages.searchHintClose);
   assignIfPresent(search, "failed", messages.searchFailed);
 
+  const loadingBar: Record<string, string> = {};
+  assignIfPresent(loadingBar, "label", messages.loadingLabel);
+
+  const reading: Record<string, string> = {};
+  assignIfPresent(reading, "tocOverline", messages.tocOverline);
+  assignIfPresent(reading, "tocButton", messages.tocButton);
+  assignIfPresent(reading, "backToTop", messages.backToTop);
+  assignIfPresent(reading, "pagerLabel", messages.pagerLabel);
+  assignIfPresent(reading, "previousPage", messages.previousPage);
+  assignIfPresent(reading, "nextPage", messages.nextPage);
+
+  const settings: Record<string, string> = {};
+  assignIfPresent(settings, "title", messages.settingsTitle);
+  assignIfPresent(settings, "close", messages.settingsClose);
+  assignIfPresent(settings, "color", messages.settingsColor);
+  assignIfPresent(settings, "variant", messages.settingsVariant);
+  assignIfPresent(settings, "contrast", messages.settingsContrast);
+  assignIfPresent(settings, "motion", messages.settingsMotion);
+  assignIfPresent(settings, "direction", messages.settingsDirection);
+  assignIfPresent(settings, "textSize", messages.settingsTextSize);
+  assignIfPresent(settings, "schemeLight", messages.schemeLight);
+  assignIfPresent(settings, "schemeAuto", messages.schemeAuto);
+  assignIfPresent(settings, "schemeDark", messages.schemeDark);
+  assignIfPresent(settings, "schemeTime", messages.schemeTime);
+  assignIfPresent(settings, "schemeChanged", messages.schemeChanged);
+  assignIfPresent(
+    settings,
+    "schemeChangedFollowing",
+    messages.schemeChangedFollowing,
+  );
+  assignIfPresent(settings, "contrastStandard", messages.contrastStandard);
+  assignIfPresent(settings, "contrastMedium", messages.contrastMedium);
+  assignIfPresent(settings, "contrastHigh", messages.contrastHigh);
+  assignIfPresent(settings, "motionStandard", messages.motionStandard);
+  assignIfPresent(settings, "motionExpressive", messages.motionExpressive);
+  assignIfPresent(settings, "directionAuto", messages.directionAuto);
+  assignIfPresent(settings, "directionLtr", messages.directionLtr);
+  assignIfPresent(settings, "directionRtl", messages.directionRtl);
+
   const result: Record<string, Record<string, string>> = {};
   if (Object.keys(docHint).length > 0) result.docHint = docHint;
   if (Object.keys(imagePreview).length > 0) result.imagePreview = imagePreview;
   if (Object.keys(search).length > 0) result.search = search;
+  if (Object.keys(loadingBar).length > 0) result.loadingBar = loadingBar;
+  if (Object.keys(reading).length > 0) result.reading = reading;
+  if (Object.keys(settings).length > 0) result.settings = settings;
   return result;
 }
 
