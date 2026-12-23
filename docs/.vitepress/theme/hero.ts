@@ -23,6 +23,8 @@ export interface ResolvedHero {
    * for one picked at random each time the page loads.
    */
   pattern: AkariHeroPattern | "auto";
+  /** Registered hero backdrop name, or `false` to disable. */
+  backdrop?: string | false;
 }
 
 /** The patterns a page picks from when its frontmatter names none. */
@@ -116,6 +118,7 @@ export function resolveHero(
 
   const color = config.color;
   const pattern = config.pattern;
+  const backdrop = config.backdrop === false ? false : text(config.backdrop);
 
   return {
     src,
@@ -136,6 +139,7 @@ export function resolveHero(
       HERO_PATTERNS.includes(pattern as (typeof HERO_PATTERNS)[number])
         ? (pattern as AkariHeroPattern)
         : "auto",
+    ...(backdrop !== undefined ? { backdrop } : {}),
   };
 }
 

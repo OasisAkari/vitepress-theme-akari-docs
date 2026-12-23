@@ -56,9 +56,30 @@ export function usePageTransition(
   const previousAfterLoad = router.onAfterPageLoad;
 
   let generation = 0;
+  let lastDirection = 0;
   let leaving: Promise<void> = Promise.resolve();
   // Path of the latest page load until it is on screen.
   let target: string | null = null;
+
+  function publishTransitionVars(
+    opacity: string,
+    x: string,
+    y: string,
+  ): void {
+    if (typeof document === "undefined") return;
+    const style = document.documentElement.style;
+    style.setProperty("--akari-ui-page-opacity", opacity);
+    style.setProperty("--akari-ui-page-translate-x", x);
+    style.setProperty("--akari-ui-page-translate-y", y);
+  }
+
+  function clearTransitionVars(): void {
+    if (typeof document === "undefined") return;
+    const style = document.documentElement.style;
+    style.removeProperty("--akari-ui-page-opacity");
+    style.removeProperty("--akari-ui-page-translate-x");
+    style.removeProperty("--akari-ui-page-translate-y");
+  }
 
   function leave(): Promise<void> {
     const surface = element.value;
@@ -66,6 +87,12 @@ export function usePageTransition(
 
     surface.classList.remove("is-entering");
     surface.classList.add("is-leaving");
+    if (lastDirection !== 0) {
+      const shift = lastDirection * (surface.dir === "rtl" ? -30 : 30);
+      publishTransitionVars("0", `${-shift}px`, "0px");
+    } else {
+      publishTransitionVars("0", "0px", "0px");
+    }
     return fadeSettled(surface);
   }
 
@@ -76,11 +103,20 @@ export function usePageTransition(
 
     target = null;
     const current = generation;
+    const shift = lastDirection * (surface.dir === "rtl" ? -30 : 30);
     surface.classList.replace("is-leaving", "is-entering");
+    publishTransitionVars(
+      "0",
+      `${lastDirection !== 0 ? shift : 0}px`,
+      lastDirection !== 0 ? "0px" : "16px",
+    );
     // Commit the lowered, transparent start state before releasing it.
     void surface.getBoundingClientRect();
     requestAnimationFrame(() => {
-      if (current === generation) surface.classList.remove("is-entering");
+      if (current === generation) {
+        surface.classList.remove("is-entering");
+        publishTransitionVars("1", "0px", "0px");
+      }
     });
   }
 
@@ -90,6 +126,7 @@ export function usePageTransition(
     generation += 1;
     target = loadPath(href);
     const direction = axis?.(route.path, target) ?? 0;
+    lastDirection = direction;
     if (direction) {
       element.value?.setAttribute(
         "data-axis",
@@ -114,6 +151,7 @@ export function usePageTransition(
   onContentUpdated(enter);
 
   onUnmounted(() => {
+    clearTransitionVars();
     router.onBeforePageLoad = previousBeforeLoad;
     router.onAfterPageLoad = previousAfterLoad;
   });

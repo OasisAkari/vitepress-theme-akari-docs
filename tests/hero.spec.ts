@@ -90,6 +90,17 @@ describe("resolveHero", () => {
       "From the page",
     );
   });
+
+  it("reads optional hero backdrop names and false disables it", () => {
+    const hero = (options: Record<string, unknown>) =>
+      resolveHero({ hero: { image: "/a.png", ...options } }, "en");
+
+    expect(hero({ backdrop: "fluid" })?.backdrop).toBe("fluid");
+    expect(hero({ backdrop: "  fluid  " })?.backdrop).toBe("fluid");
+    expect(hero({ backdrop: false })?.backdrop).toBe(false);
+    expect(hero({ backdrop: "   " })).not.toHaveProperty("backdrop");
+    expect(hero({})).not.toHaveProperty("backdrop");
+  });
 });
 
 describe("formatHeroDate", () => {

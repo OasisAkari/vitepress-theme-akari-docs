@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useData, withBase } from "vitepress";
+import { useHeroBackdrops } from "akari-ui-components/core";
 import imageColors from "virtual:akari-image-colors";
 
 import { useAkariColorScheme } from "../../composables/useColorScheme";
@@ -82,6 +83,14 @@ watch([src, darkSrc], async () => {
 
 // The page's pattern, shared with the article; the layout moves the light.
 const pattern = usePagePattern();
+const heroBackdrops = useHeroBackdrops();
+const backdropComponent = computed(() => {
+  if (!hero.value || hero.value.backdrop === false) return null;
+  if (hero.value.backdrop) {
+    return heroBackdrops.get(hero.value.backdrop) ?? null;
+  }
+  return heroBackdrops.get("default") ?? null;
+});
 </script>
 
 <template>
@@ -97,7 +106,16 @@ const pattern = usePagePattern();
         Decoration, below the text: a faint pattern, and a soft light that
         brings it out around the pointer while it rests on the card.
       -->
-      <template v-if="pattern">
+      <component
+        :is="backdropComponent"
+        v-if="backdropComponent"
+        class="akari-doc-hero__backdrop"
+        :hero="hero"
+        :pattern="pattern"
+        :scheme="scheme"
+        aria-hidden="true"
+      />
+      <template v-else-if="pattern">
         <span class="akari-doc-hero__pattern" aria-hidden="true"></span>
         <span class="akari-doc-hero__light" aria-hidden="true">
           <span class="akari-doc-hero__glow"></span>
@@ -124,7 +142,7 @@ const pattern = usePagePattern();
       :style="hero.background ? { '--_background': hero.background } : undefined"
     >
       <!-- The same decoration, below the image: it shows where the image is transparent. -->
-      <template v-if="pattern">
+      <template v-if="!backdropComponent && pattern">
         <span class="akari-doc-hero__pattern" aria-hidden="true"></span>
         <span class="akari-doc-hero__light" aria-hidden="true">
           <span class="akari-doc-hero__glow"></span>
@@ -253,6 +271,7 @@ const pattern = usePagePattern();
   overflow: hidden;
 }
 
+.akari-doc-hero__backdrop,
 .akari-doc-hero__pattern,
 .akari-doc-hero__light,
 .akari-doc-hero__glow,

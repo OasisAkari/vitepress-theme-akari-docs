@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { Content, useData } from "vitepress";
+import { useHostLayouts, useHostOverlays } from "akari-ui-components/core";
+
+import { provideAkariUiBridge } from "../bridge/akari-ui";
 
 import DefaultAppBar from "../components/shell/AppBar.vue";
 import DesktopNavigation from "../components/sidebar/DesktopNavigation.vue";
@@ -45,6 +48,9 @@ import {
 } from "../constants";
 
 const config = provideAkariConfig();
+provideAkariUiBridge(config);
+const hostLayouts = useHostLayouts();
+const hostOverlays = useHostOverlays();
 const settingsApi = provideAkariSettings(config);
 const { settings } = settingsApi;
 const { resolved: resolvedScheme } = provideAkariColorScheme(settingsApi);
@@ -53,7 +59,11 @@ provideAkariSearchDock(search);
 provideAkariLocaleDialog();
 provideAkariSettingsDialog();
 const tabs = provideAkariTabs(config);
-const { dir: languageDir, page } = useData();
+const { dir: languageDir, page, frontmatter } = useData();
+const customLayout = computed(() => {
+  const name = frontmatter.value?.layout;
+  return typeof name === "string" ? (hostLayouts.value[name] ?? null) : null;
+});
 // The reader's chosen direction wins over the page language's.
 const contentDir = computed(() =>
   settings.direction === "auto" ? languageDir.value : settings.direction,
@@ -123,19 +133,55 @@ const SHELL_COLOR_TOKENS = [
   "--m3e-scrollbar-thumb-color",
 ] as const;
 
-function copyThemeColorTokens(theme: HTMLElement): void {
+const mirroredTokens = new Map<string, string>();
+
+function collectThemeTokenNames(theme: HTMLElement): string[] {
+  const names = new Set<string>(SHELL_COLOR_TOKENS);
+  try {
+    const sheets = theme.shadowRoot?.adoptedStyleSheets;
+    if (sheets) {
+      for (const sheet of sheets) {
+        const rules = sheet.cssRules;
+        for (let i = 0; i < rules.length; i += 1) {
+          const rule = rules[i];
+          if (
+            typeof CSSStyleRule !== "undefined" &&
+            rule instanceof CSSStyleRule &&
+            rule.selectorText.includes(":host")
+          ) {
+            const style = rule.style;
+            for (let j = 0; j < style.length; j += 1) {
+              const prop = style[j];
+              if (prop.startsWith("--md-sys-") || prop.startsWith("--m3e-")) {
+                names.add(prop);
+              }
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore inaccessible stylesheets and fall back to SHELL_COLOR_TOKENS.
+  }
+  return [...names];
+}
+
+function mirrorThemeTokensToRoot(theme: HTMLElement): void {
   // Every token is read before any is written: a new value on the root
   // invalidates the whole page's style, so reading the next token after it
   // would recompute all of it again, once per token.
+  const tokenNames = collectThemeTokenNames(theme);
   const computed = getComputedStyle(theme);
-  const values = SHELL_COLOR_TOKENS.map((token) =>
-    computed.getPropertyValue(token).trim(),
+  const entries = tokenNames.map(
+    (token) => [token, computed.getPropertyValue(token).trim()] as const,
   );
   const rootStyle = document.documentElement.style;
 
-  SHELL_COLOR_TOKENS.forEach((token, index) => {
-    if (values[index]) rootStyle.setProperty(token, values[index]);
-  });
+  for (const [token, value] of entries) {
+    if (!value || mirroredTokens.get(token) === value) continue;
+    rootStyle.setProperty(token, value);
+    mirroredTokens.set(token, value);
+  }
 }
 
 function syncBodyScheme(): void {
@@ -157,10 +203,9 @@ function syncBodyTheme(): void {
   if (!theme) return;
 
   // m3e-theme is nested inside #app, so the palette it publishes on its
-  // shadow host never reaches html/body on its own. Copy the active color
-  // tokens to the document root; html/body then resolve their background and
-  // foreground from the same dynamic palette as everything inside the theme.
-  copyThemeColorTokens(theme);
+  // shadow host never reaches html/body on its own. Mirror the active tokens
+  // to the document root so html/body and teleported overlays stay in sync.
+  mirrorThemeTokensToRoot(theme);
 }
 
 function syncThemeAttributes(): void {
@@ -221,72 +266,75 @@ onUnmounted(() => {
     @change="syncBodyTheme"
   >
     <LoadingBar v-if="config.loadingBar.enabled" />
-    <!--
-      Page grid: the rail owns the full-height strip at the start, the app bar
-      and the document sit beside it, and a pinned drawer takes the column
-      between rail and document below the app bar.
-    -->
-    <div class="akari-frame">
-      <div class="akari-frame__bar">
-        <component :is="components.AppBar" />
-      </div>
-      <component :is="components.DesktopNav" v-if="wideViewport || !mounted" />
-      <div class="akari-main">
-        <div
-          ref="scrollSentinel"
-          class="akari-doc-sentinel"
-          aria-hidden="true"
-        ></div>
-        <!--
-          The surface is the main landmark, so a hero heading the page sits
-          inside it. The hero spans the surface itself rather than the reading
-          column and carries the page title; data-hero hides the Markdown h1
-          it replaces.
-        -->
-        <main
-          ref="pageElement"
-          class="akari-doc"
-          :dir="contentDir"
-          :data-pattern="pattern ?? undefined"
-        >
-          <div class="akari-surface-cap" aria-hidden="true"></div>
+    <component :is="customLayout" v-if="customLayout" />
+    <template v-else>
+      <!--
+        Page grid: the rail owns the full-height strip at the start, the app bar
+        and the document sit beside it, and a pinned drawer takes the column
+        between rail and document below the app bar.
+      -->
+      <div class="akari-frame">
+        <div class="akari-frame__bar">
+          <component :is="components.AppBar" />
+        </div>
+        <component :is="components.DesktopNav" v-if="wideViewport || !mounted" />
+        <div class="akari-main">
+          <div
+            ref="scrollSentinel"
+            class="akari-doc-sentinel"
+            aria-hidden="true"
+          ></div>
           <!--
-            Parallel pages keep their tab bar first, above any hero, so it
-            sits in the same place on every page of the group.
+            The surface is the main landmark, so a hero heading the page sits
+            inside it. The hero spans the surface itself rather than the reading
+            column and carries the page title; data-hero hides the Markdown h1
+            it replaces.
           -->
-          <DocTabs />
-          <component :is="components.Hero" v-if="hero" class="akari-doc__page" />
-          <div class="akari-doc__inner akari-doc__page">
-            <div
-              class="akari-doc__layout"
-              :data-hero="hero ? '' : undefined"
-            >
-              <component
-                :is="components.Content"
-                :id="AKARI_CONTENT_ID"
-                class="akari-content"
+          <main
+            ref="pageElement"
+            class="akari-doc"
+            :dir="contentDir"
+            :data-pattern="pattern ?? undefined"
+          >
+            <div class="akari-surface-cap" aria-hidden="true"></div>
+            <!--
+              Parallel pages keep their tab bar first, above any hero, so it
+              sits in the same place on every page of the group.
+            -->
+            <DocTabs />
+            <component :is="components.Hero" v-if="hero" class="akari-doc__page" />
+            <div class="akari-doc__inner akari-doc__page">
+              <div
+                class="akari-doc__layout"
+                :data-hero="hero ? '' : undefined"
               >
-                <div v-if="isNotFound" class="akari-not-found">
-                  <p class="akari-not-found__code">404</p>
-                  <h1>{{ config.messages.notFoundTitle }}</h1>
-                  <p>{{ config.messages.notFoundText }}</p>
-                  <a class="akari-not-found__link" :href="homeHref">
-                    {{ config.messages.notFoundLink }}
-                  </a>
-                </div>
-                <div v-else class="akari-prose">
-                  <Content />
-                </div>
-              </component>
-              <component :is="components.Toc" />
+                <component
+                  :is="components.Content"
+                  :id="AKARI_CONTENT_ID"
+                  class="akari-content"
+                >
+                  <div v-if="isNotFound" class="akari-not-found">
+                    <p class="akari-not-found__code">404</p>
+                    <h1>{{ config.messages.notFoundTitle }}</h1>
+                    <p>{{ config.messages.notFoundText }}</p>
+                    <a class="akari-not-found__link" :href="homeHref">
+                      {{ config.messages.notFoundLink }}
+                    </a>
+                  </div>
+                  <div v-else class="akari-prose">
+                    <Content />
+                  </div>
+                </component>
+                <component :is="components.Toc" />
+              </div>
+              <component :is="components.Pager" />
             </div>
-            <component :is="components.Pager" />
-          </div>
-        </main>
-        <component :is="components.Footer" />
+          </main>
+          <component :is="components.Footer" />
+        </div>
       </div>
-    </div>
-    <DocFabs />
+      <DocFabs />
+    </template>
     <AppBarMenu />
     <m3e-drawer-container
       ref="drawerElement"
@@ -301,5 +349,10 @@ onUnmounted(() => {
     <SearchDialog v-if="config.search.enabled" />
     <LocaleDialog v-if="locales.length > 1" />
     <SettingsDialog v-if="config.settings.enabled" />
+    <component
+      v-for="(Overlay, index) in hostOverlays"
+      :key="index"
+      :is="Overlay"
+    />
   </m3e-theme>
 </template>

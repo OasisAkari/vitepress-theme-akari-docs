@@ -1,5 +1,11 @@
+import type { AkariVariantMap } from "akari-ui-components/core";
 import type { HeadConfig, MarkdownLocaleOptions } from "vitepress";
 import type { Component } from "vue";
+
+export type AkariStylePresetName =
+  | "clean-docs"
+  | "expressive"
+  | "editorial-blog";
 
 export type AkariThemeVariant =
   | "tonal-spot"
@@ -200,6 +206,8 @@ export type AkariHeroFrontmatter =
        * By default (`auto`) one is picked at random each time the page loads.
        */
       pattern?: AkariHeroPattern | "auto";
+      /** Registered hero backdrop name, or `false` to disable. */
+      backdrop?: string | false;
     };
 
 export interface AkariSearchResult {
@@ -520,6 +528,10 @@ export interface AkariThemeConfig {
   languages?: AkariLanguage[];
   /** Overrides for the interface strings of the current locale. */
   messages?: Partial<AkariMessages>;
+  /** Built-in visual style preset for akari-ui-components. */
+  style?: AkariStylePresetName;
+  /** Per-component variant overrides layered above the style preset. */
+  variants?: AkariVariantMap;
   components?: Partial<Record<AkariComponentSlot, Component>>;
 }
 
@@ -624,6 +636,10 @@ export interface AkariPageFrontmatter {
   tab?: string;
   /** The language's home page only: the category it shows in. */
   category?: string;
+  /** Per-page variant overrides for akari-ui-components. */
+  variants?: AkariVariantMap;
+  /** Optional custom layout name resolved from the host registry. */
+  layout?: string;
 }
 
 export interface ResolvedSidebarConfig {
@@ -673,6 +689,8 @@ export interface ResolvedAkariThemeConfig {
   };
   search: ResolvedAkariSearchConfig;
   fonts: ResolvedAkariFonts;
+  style: AkariStylePresetName;
+  variants: AkariVariantMap;
   components: Partial<Record<AkariComponentSlot, Component>>;
 }
 
