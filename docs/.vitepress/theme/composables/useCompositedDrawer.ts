@@ -66,7 +66,7 @@ export function useCompositedDrawer(drawer: Ref<HTMLElement | null>): void {
 
         // The component installs its styles as an adopted sheet, so a later
         // sheet is the only thing that reliably outranks it.
-        if ("adoptedStyleSheets" in root) {
+        if (Reflect.has(root, "adoptedStyleSheets")) {
           const sheet = new CSSStyleSheet();
           sheet.replaceSync(STYLES);
           root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];

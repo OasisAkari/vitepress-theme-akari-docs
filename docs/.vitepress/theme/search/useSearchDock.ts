@@ -397,7 +397,7 @@ export function provideAkariSearchDock(
    * the frame-by-frame path instead.
    */
   function canPinTo(element: HTMLElement): boolean {
-    for (let node = element; node; node = node.parentElement) {
+    for (let node: HTMLElement | null = element; node; node = node.parentElement) {
       const position = getComputedStyle(node).position;
       if (position === "sticky" || position === "fixed") return false;
       if (node === document.body) break;
