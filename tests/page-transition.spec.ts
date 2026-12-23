@@ -183,11 +183,12 @@ afterEach(() => {
 });
 
 describe("page transition CSS contract", () => {
+  const css = readFileSync(
+    resolve(import.meta.dirname, "../docs/.vitepress/theme/styles/base.css"),
+    "utf8",
+  );
+
   it("keeps opacity, transform, padding, and edge-strength in .akari-doc.is-leaving", () => {
-    const css = readFileSync(
-      resolve(import.meta.dirname, "../docs/.vitepress/theme/styles/base.css"),
-      "utf8",
-    );
     const match = /\.akari-doc\.is-leaving\s*\{([^}]*)\}/.exec(css);
     expect(match, ".akari-doc.is-leaving block").not.toBeNull();
     const block = match![1]!;
@@ -199,6 +200,33 @@ describe("page transition CSS contract", () => {
     expect(transition).toContain("transform");
     expect(transition).toContain("padding");
     expect(transition).toContain("--akari-doc-edge-strength");
+  });
+
+  it("preserves the full transition list on .akari-doc[data-axis].is-leaving/.is-entering", () => {
+    const match =
+      /\.akari-doc\[data-axis\]\.is-leaving,\s*\.akari-doc\[data-axis\]\.is-entering\s*\{([^}]*)\}/.exec(
+        css,
+      );
+    expect(match, ".akari-doc[data-axis] leaving/entering block").not.toBeNull();
+    const transitionMatch = /transition\s*:\s*([^;]+);/.exec(match![1]!);
+    expect(transitionMatch, "transition declaration").not.toBeNull();
+    const transition = transitionMatch![1]!;
+
+    expect(transition).toContain("opacity");
+    expect(transition).toContain("transform");
+    expect(transition).toContain("padding");
+    expect(transition).toContain("--akari-doc-edge-strength");
+  });
+
+  it("transitions opacity and transform on .akari-doc > .akari-doc__page without requiring [data-axis]", () => {
+    const match = /\.akari-doc\s*>\s*\.akari-doc__page\s*\{([^}]*)\}/.exec(css);
+    expect(match, ".akari-doc > .akari-doc__page block").not.toBeNull();
+    const transitionMatch = /transition\s*:\s*([^;]+);/.exec(match![1]!);
+    expect(transitionMatch, "transition declaration").not.toBeNull();
+    const transition = transitionMatch![1]!;
+
+    expect(transition).toContain("opacity");
+    expect(transition).toContain("transform");
   });
 });
 
@@ -308,6 +336,91 @@ describe("usePageTransition", () => {
     expect(mounted.surface.classList.contains("is-entering")).toBe(true);
 
     raf.flushAll();
+    mounted.unmount();
+  });
+
+  it("applies data-axis immediately when clicking a tab after sidebar .is-entering clears and waits only on child opacity", async () => {
+    const raf = createRafHarness();
+    const directions = new Map<string, number>([
+      ["/a->/guide", 0],
+      ["/guide->/tab-2", 1],
+    ]);
+    const mounted = mountTransition((from, to) => directions.get(`${from}->${to}`) ?? 0);
+
+    // Finish sidebar switch so .is-entering is removed while parent transform/opacity are still running
+    await state.router.onBeforePageLoad!("/guide");
+    state.route.path = "/guide";
+    state.contentUpdatedCbs.forEach((cb) => cb());
+    raf.flushAll();
+    expect(mounted.surface.classList.contains("is-entering")).toBe(false);
+    expect(mounted.surface.classList.contains("is-leaving")).toBe(false);
+
+    const parentOpacity = new MockCSSTransition("opacity");
+    const parentTransform = new MockCSSTransition("transform");
+    const childOpacity = new MockCSSTransition("opacity");
+    mounted.surface.getAnimations = () => [
+      parentOpacity as unknown as Animation,
+      parentTransform as unknown as Animation,
+    ];
+    mounted.surface.children[0]!.getAnimations = () => [childOpacity as unknown as Animation];
+
+    // Click tab while parent surface is still animating -> data-axis="forward" applies immediately
+    await state.router.onBeforePageLoad!("/tab-2");
+    expect(mounted.surface.getAttribute("data-axis")).toBe("forward");
+    expect(mounted.surface.classList.contains("is-leaving")).toBe(true);
+
+    let afterResolved = false;
+    const afterPromise = Promise.resolve(state.router.onAfterPageLoad!("/tab-2")).then(() => {
+      afterResolved = true;
+    });
+
+    // Parent transition is still pending; resolving ONLY child opacity must settle leaving
+    childOpacity.resolveFinished();
+    await afterPromise;
+    expect(afterResolved).toBe(true);
+    expect(parentOpacity.playState).toBe("running");
+
+    mounted.unmount();
+  });
+
+  it("removes data-axis immediately when clicking sidebar after tab .is-entering clears and waits only on surface opacity", async () => {
+    const raf = createRafHarness();
+    const directions = new Map<string, number>([
+      ["/a->/tab-2", 1],
+      ["/tab-2->/guide", 0],
+    ]);
+    const mounted = mountTransition((from, to) => directions.get(`${from}->${to}`) ?? 0);
+
+    // Finish tab switch so .is-entering is removed while child transition is still running
+    await state.router.onBeforePageLoad!("/tab-2");
+    expect(mounted.surface.getAttribute("data-axis")).toBe("forward");
+    state.route.path = "/tab-2";
+    state.contentUpdatedCbs.forEach((cb) => cb());
+    raf.flushAll();
+    expect(mounted.surface.classList.contains("is-entering")).toBe(false);
+    expect(mounted.surface.classList.contains("is-leaving")).toBe(false);
+
+    const parentOpacity = new MockCSSTransition("opacity");
+    const childOpacity = new MockCSSTransition("opacity");
+    mounted.surface.getAnimations = () => [parentOpacity as unknown as Animation];
+    mounted.surface.children[0]!.getAnimations = () => [childOpacity as unknown as Animation];
+
+    // Click sidebar while child is still animating -> data-axis removed immediately
+    await state.router.onBeforePageLoad!("/guide");
+    expect(mounted.surface.hasAttribute("data-axis")).toBe(false);
+    expect(mounted.surface.classList.contains("is-leaving")).toBe(true);
+
+    let afterResolved = false;
+    const afterPromise = Promise.resolve(state.router.onAfterPageLoad!("/guide")).then(() => {
+      afterResolved = true;
+    });
+
+    // Child transition stays pending; resolving ONLY parent opacity must settle leaving
+    parentOpacity.resolveFinished();
+    await afterPromise;
+    expect(afterResolved).toBe(true);
+    expect(childOpacity.playState).toBe("running");
+
     mounted.unmount();
   });
 

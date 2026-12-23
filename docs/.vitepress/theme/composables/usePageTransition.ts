@@ -2,38 +2,16 @@ import { onUnmounted, type Ref } from "vue";
 import { onContentUpdated, useRoute, useRouter } from "vitepress";
 
 /**
- * Checks whether any node has an active opacity or transform CSS transition.
- */
-function hasRunningMotion(nodes: Iterable<Element>): boolean {
-  if (typeof CSSTransition === "undefined") return false;
-
-  for (const node of nodes) {
-    if (typeof node.getAnimations !== "function") continue;
-    const active = node
-      .getAnimations()
-      .some(
-        (animation) =>
-          animation instanceof CSSTransition &&
-          animation.playState === "running" &&
-          (animation.transitionProperty === "opacity" ||
-            animation.transitionProperty === "transform"),
-      );
-    if (active) return true;
-  }
-
-  return false;
-}
-
-/**
- * Settles once the element's fade (its opacity transition, or its
- * children's when only they fade) ends. A lift still running from an
+ * Settles once the active transition's opacity fade ends (the children's in
+ * axis mode, or the surface's own otherwise). A lift still running from an
  * interrupted fade-in is not waited for: it happens at zero opacity, where
  * it cannot be seen.
  */
-function fadeSettled(element: HTMLElement): Promise<void> {
+function fadeSettled(element: HTMLElement, axisMode: boolean): Promise<void> {
   if (typeof CSSTransition === "undefined") return Promise.resolve();
 
-  const fades = [element, ...element.children]
+  const targets = axisMode ? Array.from(element.children) : [element];
+  const fades = targets
     .flatMap((node) =>
       typeof node.getAnimations === "function" ? node.getAnimations() : [],
     )
@@ -147,7 +125,7 @@ export function usePageTransition(
     } else {
       publishTransitionVars("0", "0px", "0px");
     }
-    return fadeSettled(surface);
+    return fadeSettled(surface, activeDirection !== 0);
   }
 
   function enter(): void {
@@ -191,19 +169,11 @@ export function usePageTransition(
         surface.classList.contains("is-leaving") ||
         surface.classList.contains("is-entering");
 
-      if (hasAxis && (leavingOrEntering || hasRunningMotion(surface.children))) {
-        if (requestedDirection === 0) {
-          // Keep current data-axis while leaving; clear it at opacity: 0 on enter.
-          nextDirection = 0;
-        } else {
-          applyAxis(surface, requestedDirection);
-          nextDirection = requestedDirection;
-        }
-      } else if (
-        !hasAxis &&
-        (leavingOrEntering || hasRunningMotion([surface]))
-      ) {
-        // Keep surface mode so .akari-doc fades out cleanly without snapping opacity to 1.
+      if (leavingOrEntering && hasAxis && requestedDirection === 0) {
+        // Keep current data-axis while leaving; clear it at opacity: 0 on enter.
+        nextDirection = 0;
+      } else if (leavingOrEntering && !hasAxis && requestedDirection !== 0) {
+        // Surface is already fading out / hidden; keep surface mode so it does not flash to opacity 1.
         activeDirection = 0;
         nextDirection = 0;
       } else {
