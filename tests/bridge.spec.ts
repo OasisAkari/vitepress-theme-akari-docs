@@ -11,18 +11,56 @@ vi.mock("vitepress/theme-without-fonts", () => ({
   default: { name: "DefaultTheme" },
 }));
 
+const mockFrontmatter = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
+const capturedTocProps = vi.hoisted(() => [] as Array<{ enabled?: boolean; maxDepth?: number }>);
+const capturedFabsProps = vi.hoisted(() => [] as Array<{ showToc?: boolean; maxDepth?: number }>);
+
 vi.mock("vitepress", () => ({
   inBrowser: false,
+  onContentUpdated: () => {},
   withBase: (path: string) => `/docs${path}`,
   useData: () => ({
     theme: { value: {} },
     site: { value: { title: "Docs", lang: "en-US", base: "/docs/" } },
     lang: { value: "en-US" },
+    dir: { value: "ltr" },
     page: { value: { relativePath: "index.md", filePath: "index.md", title: "Home" } },
-    frontmatter: { value: {} },
+    frontmatter: mockFrontmatter,
   }),
   useRouter: () => ({}),
 }));
+
+vi.mock("akari-ui-components/reading", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("akari-ui-components/reading")>();
+  return {
+    ...actual,
+    TocRail: defineComponent({
+      name: "StubTocRail",
+      props: {
+        enabled: { type: Boolean, default: true },
+        maxDepth: { type: Number, default: 3 },
+        overline: { type: String, default: undefined },
+      },
+      setup(props) {
+        capturedTocProps.push({ enabled: props.enabled, maxDepth: props.maxDepth });
+        return () => h("div", { "data-stub": "toc" });
+      },
+    }),
+    ReadingFabs: defineComponent({
+      name: "StubReadingFabs",
+      props: {
+        showToc: { type: Boolean, default: true },
+        maxDepth: { type: Number, default: 3 },
+        overline: { type: String, default: undefined },
+        motion: { type: String, default: undefined },
+      },
+      setup(props) {
+        capturedFabsProps.push({ showToc: props.showToc, maxDepth: props.maxDepth });
+        return () => h("div", { "data-stub": "fabs" });
+      },
+    }),
+  };
+});
 
 vi.mock("../docs/.vitepress/theme/layouts/AkariLayout.vue", () => ({
   default: defineComponent({
@@ -53,6 +91,10 @@ import {
   resolveVitePressUrl,
 } from "../docs/.vitepress/theme/bridge/akari-ui";
 import { resolveAkariConfig } from "../docs/.vitepress/theme/config";
+import { provideAkariConfig } from "../docs/.vitepress/theme/composables/useAkariConfig";
+import { provideAkariSettings } from "../docs/.vitepress/theme/composables/useSettings";
+import DocFabs from "../docs/.vitepress/theme/components/content/DocFabs.vue";
+import DocToc from "../docs/.vitepress/theme/components/content/DocToc.vue";
 import { createAkariTheme } from "../docs/.vitepress/theme/index";
 
 function makeFakeApp() {
@@ -374,5 +416,56 @@ describe("akari-ui bridge", () => {
     expect(components.get("AkariSearchDock")).toBeDefined();
     expect(typeof router.onBeforeRouteChange).toBe("function");
     expect(provided.size).toBeGreaterThan(0);
+  });
+
+  it("DocToc respects frontmatter toc/outline flags and resolveTocDepth", async () => {
+    const renderDocToc = async (frontmatter: Record<string, unknown>) => {
+      mockFrontmatter.value = frontmatter;
+      capturedTocProps.length = 0;
+      const Probe = defineComponent({
+        setup() {
+          provideAkariConfig();
+          return () => h(DocToc);
+        },
+      });
+      await renderToString(createSSRApp(Probe));
+      return capturedTocProps.at(-1);
+    };
+
+    try {
+      expect(await renderDocToc({})).toEqual({ enabled: true, maxDepth: 3 });
+      expect(await renderDocToc({ toc: false })).toEqual({ enabled: false, maxDepth: 3 });
+      expect(await renderDocToc({ outline: false })).toEqual({ enabled: false, maxDepth: 3 });
+      expect(await renderDocToc({ outline: "deep" })).toEqual({ enabled: true, maxDepth: 6 });
+      expect(await renderDocToc({ outline: [2, 5] })).toEqual({ enabled: true, maxDepth: 5 });
+    } finally {
+      mockFrontmatter.value = {};
+    }
+  });
+
+  it("DocFabs respects frontmatter toc/outline flags and resolveTocDepth", async () => {
+    const renderDocFabs = async (frontmatter: Record<string, unknown>) => {
+      mockFrontmatter.value = frontmatter;
+      capturedFabsProps.length = 0;
+      const Probe = defineComponent({
+        setup() {
+          const config = provideAkariConfig();
+          provideAkariSettings(config);
+          return () => h(DocFabs);
+        },
+      });
+      await renderToString(createSSRApp(Probe));
+      return capturedFabsProps.at(-1);
+    };
+
+    try {
+      expect(await renderDocFabs({})).toEqual({ showToc: true, maxDepth: 3 });
+      expect(await renderDocFabs({ toc: false })).toEqual({ showToc: false, maxDepth: 3 });
+      expect(await renderDocFabs({ outline: false })).toEqual({ showToc: false, maxDepth: 3 });
+      expect(await renderDocFabs({ outline: "deep" })).toEqual({ showToc: true, maxDepth: 6 });
+      expect(await renderDocFabs({ outline: [2, 4] })).toEqual({ showToc: true, maxDepth: 4 });
+    } finally {
+      mockFrontmatter.value = {};
+    }
   });
 });
